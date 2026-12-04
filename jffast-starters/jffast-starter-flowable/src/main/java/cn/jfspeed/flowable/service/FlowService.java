@@ -41,6 +41,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 
@@ -438,6 +440,7 @@ public class FlowService {
      * @param comment  审批意见
      * @param variables 流程变量（可含下一节点审批人配置）
      */
+    @Transactional
     public void completeTask(String taskId, String userId, String comment, Map<String, Object> variables) {
         Task task = taskService.createTaskQuery().taskId(taskId).singleResult();
         if (task == null) {

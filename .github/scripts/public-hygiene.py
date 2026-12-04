@@ -25,6 +25,7 @@ import os
 import re
 import subprocess
 import sys
+from urllib.parse import unquote, urlsplit
 
 # Text/code files in scope. Build noise and vendored trees are skipped by path part.
 SCAN_EXT = ('.java', '.md', '.yml', '.yaml', '.xml', '.sql', '.properties', '.html',
@@ -212,6 +213,32 @@ def escaped_name(rel, line):
     return None
 
 
+MARKDOWN_LINK = re.compile(
+    r'!?\[[^\]]*\]\(\s*(?:<([^>]+)>|([^\s)]+))(?:\s+["\'][^"\']*["\'])?\s*\)'
+)
+
+
+def markdown_link_hits(root, rel, text):
+    if not (rel.startswith('.github/') and rel.endswith('.md')):
+        return []
+    hits = []
+    base = os.path.dirname(os.path.join(root, rel.replace('/', os.sep)))
+    for match in MARKDOWN_LINK.finditer(text):
+        target = match.group(1) or match.group(2)
+        parsed = urlsplit(target)
+        if parsed.scheme or parsed.netloc or not parsed.path:
+            continue
+        path = unquote(parsed.path)
+        if path.startswith('/'):
+            resolved = os.path.join(root, path.lstrip('/'))
+        else:
+            resolved = os.path.join(base, path)
+        if not os.path.exists(resolved):
+            hits.append('%s:%d: [missing-markdown-link] %s'
+                        % (rel, text.count('\n', 0, match.start()) + 1, target))
+    return hits
+
+
 def scan(root):
     files = tracked_files(root)
     scope = [rel for rel in files
@@ -232,6 +259,7 @@ def scan(root):
         except OSError as error:
             raise GateError('%s unreadable (%s) - a file the gate cannot read is not a clean file'
                             % (rel, error))
+        hits.extend(markdown_link_hits(root, rel, text))
         config_scoped = rel.lower().endswith(CONFIG_EXT)
         for number, line in enumerate(text.splitlines(), 1):
             for name, rule in RULES:
@@ -351,6 +379,22 @@ def self_test():
             _commit(repo)
             hits, _scope = scan(repo)
             results.append(('%s (in %s)' % (text[:44], rel), bool(hits) == expect, hits))
+        link_repo = os.path.join(tmp, 'markdown-links')
+        os.makedirs(os.path.join(link_repo, '.github'))
+        os.makedirs(os.path.join(link_repo, 'docs'))
+        with open(os.path.join(link_repo, 'docs', 'guide.md'), 'w', encoding='utf-8') as h:
+            h.write('guide\n')
+        with open(os.path.join(link_repo, 'pom.xml'), 'w', encoding='utf-8') as h:
+            h.write('<project><artifactId>jffast-' + 'probe</artifactId></project>')
+        with open(os.path.join(link_repo, '.github', 'template.md'), 'w',
+                  encoding='utf-8', newline='') as h:
+            h.write('[ok](../docs/guide.md#section) [missing](absent.md) '
+                    '[web](https://example.com) [anchor](#local)\r\n')
+        _commit(link_repo)
+        hits, _scope = scan(link_repo)
+        link_ok = len(hits) == 1 and 'absent.md' in hits[0]
+        results.append(('only missing relative Markdown links under .github fail', link_ok, hits))
+
         # A checkout whose build files declare no name must fail closed, not pass.
         empty = os.path.join(tmp, 'empty')
         os.makedirs(empty)
@@ -377,7 +421,7 @@ def self_test():
 
 def _commit(repo):
     identity = ['-c', 'user.email=t@t', '-c', 'user.name=t', '-c', 'commit.gpgsign=false']
-    for args in (['init', '-q'], ['add', '-A'], identity + ['commit', '-q', '-m', 'probe']):
+    for args in (['init', '-q'], ['add', '-f', '-A'], identity + ['commit', '-q', '-m', 'probe']):
         subprocess.run(['git', '-C', repo] + args, capture_output=True)
 
 

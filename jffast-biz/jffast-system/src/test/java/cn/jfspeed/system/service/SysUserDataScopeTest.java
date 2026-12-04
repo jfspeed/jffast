@@ -139,6 +139,16 @@ class SysUserDataScopeTest {
     }
 
     @Test
+    @DisplayName("F14 scope=1 与 scope=5 混合：全部数据优先，仍为空 map")
+    void f14AllDataScopeWinsMixedRoles() {
+        Map<String, Object> dataScope = scopeOf(user(DEPT_ID, "技术部", role(2L, 1), role(3L, 5)));
+
+        assertTrue(dataScope.isEmpty());
+        assertNull(userSql(dataScope));
+        assertNull(deptSql(dataScope));
+    }
+
+    @Test
     @DisplayName("F2 无角色 + 有部门：none，两查询 1 = 0")
     void f2NoRolesWithDeptFailsClosed() {
         assertNone(scopeOf(user(DEPT_ID, "技术部")));
