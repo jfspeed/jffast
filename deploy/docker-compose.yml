@@ -55,45 +55,28 @@ services:
       # docker_process_sql 不传字符集，会把中文种子双重编码）。SQL 文件因此挂到
       # /seed-sql 而不是 /docker-entrypoint-initdb.d（后者会把 .sql 也直接执行一遍）。
       - ./seed-sql.sh:/docker-entrypoint-initdb.d/00-seed-sql.sh:ro
-      # ⚠ 播种顺序的唯一权威 = 仓根 README.md「快速开始 → 2. 初始化数据库」的 SOURCE 列表
-      #   （14 条，按行序即序号 1–14，`--` 注释掉的可选行同样占序号）；
-      #   下面 01–14 就是那份清单（编号 = 清单行序），与 README 默认执行口径一致。
+      # ⚠️ 播种顺序的唯一权威 = 仓根 README.md「快速开始 → 2. 初始化数据库」的 SOURCE 列表；
+      #   下面 01–05 就是那份清单（编号 = 清单行序），与 README 默认执行口径一致。
       #   改那边的清单要同时改这里；在这里另立一份顺序 = 第二事实源。
       #
       # 只挂「文件」不挂整个 sql/ 目录：
-      #   sql/ 下还有 quartz.sql 等不在清单里的脚本，整目录挂进 /seed-sql 会被 00-seed-sql.sh
-      #   全量执行（且按文件名排序，不等于依赖顺序）。这里用文件级挂载 + 数字前缀显式定序。
+      #   sql/ 下还有 sys_file_migration.sql 等不在清单里的脚本，整目录挂进 /seed-sql 会被
+      #   00-seed-sql.sh 全量执行（且按文件名排序，不等于依赖顺序）。用文件级挂载 + 数字前缀定序。
       #
-      # 默认执行 = README 的「13 条」（14 条里只有 social_bind.sql 被 `--` 注释）。
-      #   2026-10-29 定案：此前只挂 01–08，与 README 默认执行口径不一致（少 4 张 demo 表 + 5 张 AI 表
-      #   + 2 段菜单种子 + 1 个示例任务，L1 从 20/20 退化为 14/6），现补到 README 的默认 13 条；
-      #   不需要示例模块 / AI 知识库的部署，把 10–14 对应行注释掉即可（注释不影响其余编号与顺序）。
-      #   实测规模：8 条 → 80 表 / 107 菜单；13 条 → 88 表 / 142 菜单（ACT_* 39 张各档相同）；
-      #   若连 social_bind 也放开（09）则是 89 表。
-      #   ⚠ 02-flowable 也必须默认挂载，原因见下：
-      #     本容器卷为空时引擎会自建 ACT_*，看似可以不挂；但该 MySQL **实例上已有别的库带 ACT_*** 时
-      #     （引擎判断「schema 已存在」时忽略当前库）会走 upgrade 分支、本库没表 → 启动即报
-      #     Table 'xxx.act_ge_property' doesn't exist。不挂的收益只是少一个文件，风险是整栈起不来。
+      # 默认执行 = README 的 3 条必选（01–03）；04 demo_all / 05 ai_knowledge 默认注释，
+      #   需要示例模块 / AI 知识库时去掉对应行注释（注释不影响其余编号与顺序）。
+      #   ⚠️ 02-flowable 必须默认挂载：本容器卷为空时引擎会自建 ACT_*，看似可以不挂；但该
+      #     MySQL 实例上已有别的库带 ACT_* 时（引擎判断「schema 已存在」时忽略当前库）会走
+      #     upgrade 分支、本库没表 → 启动即报 Table 'xxx.act_ge_property' doesn't exist。
       #     本文件为逐条 create table（非幂等），只在空卷首启跑一次，不会与自建表冲突。
-      #   ⚠ 04–07 与 13 带菜单种子（岗位/异步任务/文件/通知模板/示例管理），缺表会在点开菜单时
-      #     报 Unknown table —— 与「可选」无关，是**默认要导**的。
       # 注意：initdb 只在数据卷为空时执行，改 SQL / 改本清单后需 `docker compose down -v` 才会重跑；
       #   已有卷升级时不会自动补种（首启后请按 deploy/README.md 的「首启后必须核对播种真的跑完了」验一次）。
       - ../sql/system_sql.sql:/seed-sql/01-system_sql.sql:ro
       - ../sql/flowable_schema/flowable_mysql_all.sql:/seed-sql/02-flowable_mysql_all.sql:ro
       - ../sql/system_init_data.sql:/seed-sql/03-system_init_data.sql:ro
-      - ../sql/sys_post.sql:/seed-sql/04-sys_post.sql:ro
-      - ../sql/sys_task.sql:/seed-sql/05-sys_task.sql:ro
-      - ../sql/sys_file.sql:/seed-sql/06-sys_file.sql:ro
-      - ../sql/sys_notification_template.sql:/seed-sql/07-sys_notification_template.sql:ro
-      - ../sql/flow_sql.sql:/seed-sql/08-flow_sql.sql:ro
-      # 09 = README 里被 `--` 注释的那条可选行：需要社交账号绑定功能时再放开。
-      # - ../sql/social_bind.sql:/seed-sql/09-social_bind.sql:ro
-      - ../sql/demo_example.sql:/seed-sql/10-demo_example.sql:ro
-      - ../sql/demo_leave_application.sql:/seed-sql/11-demo_leave_application.sql:ro
-      - ../sql/demo_tenant_example.sql:/seed-sql/12-demo_tenant_example.sql:ro
-      - ../sql/demo_init_data.sql:/seed-sql/13-demo_init_data.sql:ro
-      - ../sql/ai_knowledge.sql:/seed-sql/14-ai_knowledge.sql:ro
+      # 以下两条对应 README 里 `--` 注释的可选行：需要时去掉注释。
+      # - ../sql/demo_all.sql:/seed-sql/04-demo_all.sql:ro
+      # - ../sql/ai_knowledge.sql:/seed-sql/05-ai_knowledge.sql:ro
     healthcheck:
       # 不用 mysqladmin ping：它认证失败（口令错）也返回 0，形同虚设；
       # 用真认证查询，口令错即 unhealthy

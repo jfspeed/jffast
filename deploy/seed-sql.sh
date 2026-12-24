@@ -9,7 +9,7 @@
 #   客户端发送侧；挂 [client] 配置在 Windows bind mount 下又常因 777 权限被 MySQL 忽略。
 #   这里显式用 utf8mb4 客户端执行，是唯一与宿主机文件权限、locale 都无关的做法。
 #
-# 顺序 = docker-compose.yml 里 01–14 的文件名（与仓根 README「初始化数据库」清单逐行同序）。
+# 顺序 = docker-compose.yml 里 01–05 的文件名（默认启用 01–03，04/05 注释；与仓根 README「初始化数据库」清单逐行同序）。
 # 由 docker-compose.yml 挂到 /docker-entrypoint-initdb.d/00-seed-sql.sh；
 # 官方入口只在数据卷为空时执行 initdb，所以本脚本同样只跑一次。
 (

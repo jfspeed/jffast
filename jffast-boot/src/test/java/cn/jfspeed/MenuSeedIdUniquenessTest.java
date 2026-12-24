@@ -34,8 +34,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@code sys_menu} 种子主键唯一性回归测试（无需 MySQL / Redis）。
  *
- * <p>为什么存在：菜单种子散在多个「可选模块」SQL 里，而模块侧用的是
- * {@code INSERT IGNORE} —— 两个文件写同一个 id 时，后导入的一方<b>整行被静默丢弃</b>，
+ * <p>为什么存在：菜单种子分布在多个 SQL（`system_init_data.sql` / `demo_all.sql` / `ai_knowledge.sql`），
+ * 模块侧多用 {@code INSERT IGNORE} —— 两处写同一个 id 时，后导入的一方<b>整行被静默丢弃</b>，
  * 表现是「菜单永远不出现、导入也不报错」。2026-10-14 实测到三份模块菜单
  * 与核心种子撞号，只有把「跨文件 id 不重复」变成断言才防得住再次添加菜单时重演。
  *
@@ -79,7 +79,7 @@ class MenuSeedIdUniquenessTest {
                 }
             }
         }
-        assertTrue(scanned.size() >= 10, "sql/ 目录扫描到的文件过少，断言本身可能已失效：" + scanned);
+        assertTrue(scanned.size() >= 4, "sql/ 目录扫描到的文件过少，断言本身可能已失效：" + scanned);
         // 解析器一旦失效（列名改动 / 语句形态变化）就会「0 冲突」假绿，故对样本量设下限。
         assertTrue(byId.size() >= 100,
                 "只解析到 " + byId.size() + " 个显式 sys_menu 主键，远低于预期（>100），说明解析规则已失效");

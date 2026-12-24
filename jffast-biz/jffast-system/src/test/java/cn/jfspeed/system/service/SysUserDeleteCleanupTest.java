@@ -110,8 +110,8 @@ class SysUserDeleteCleanupTest {
     @Test
     @DisplayName("启用社交功能但表未导入时：跳过清理，删号照常成功（不得 500）")
     void skipsSocialBindsWhenTableNotImported() {
-        // sys_social_bind 由可选脚本 sql/social_bind.sql 创建，不在 system_sql.sql 里：
-        // 开了 jffast.social.enabled 不等于导了那张脚本，表不存在时无条件 DELETE 会让删号 500。
+        // sys_social_bind 已并入 system_sql.sql（旧版为可选脚本 social_bind.sql），存量库可能未导入：
+        // 开了 jffast.social.enabled 不等于表一定存在，表不存在时无条件 DELETE 会让删号 500。
         ReflectionTestUtils.setField(service, "socialEnabled", true);
         when(sysSocialBindMapper.countSocialBindTable()).thenReturn(0);
 

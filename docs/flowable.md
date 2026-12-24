@@ -120,12 +120,12 @@ flowable:
 | 表 | 来源 | 说明 |
 |---|------|------|
 | `ACT_*` / `FLW_*` | `sql/flowable_schema/flowable_mysql_all.sql`（**首次部署必须先导入**） | Flowable 8 引擎核心表（部署/定义/实例/任务/变量/历史等 45 张）。**不要依赖 `database-schema-update` 在空库建表**：Flowable 8.0.0 会把完全空库误判为旧版本、走升级路径而失败（实测 FlowableOptimisticLockingException） |
-| `wf_category` | `sql/flow_sql.sql` | 流程分类表（业务扩展） |
+| `wf_category` | `sql/system_sql.sql` | 流程分类表（业务扩展） |
 
 导入顺序以仓库 README「快速开始 → 2. 初始化数据库」的 SOURCE 列表为唯一权威，本文不复制一份清单（两处清单必然漂移）。与工作流相关的两点：
 
 - `flowable_schema/flowable_mysql_all.sql` 必须在**首次启动前**导入（引擎启动即初始化，同实例别的库带 `ACT_*` 时不会自建表）；
-- `flow_sql.sql`（`wf_category` 等）在引擎表**之后**导入——它往 `sys_menu` 播种「流程分类/流程定义」菜单，所以 `system_sql.sql`、`system_init_data.sql` 也须先于它。
+- `wf_category` 建表在 `system_sql.sql`，工作流菜单与默认流程分类种子在 `system_init_data.sql`，两者都在引擎表之前导入即可。
 
 ## API 接口
 
@@ -191,7 +191,7 @@ flowable:
 
 ## 菜单初始化
 
-菜单 ID 段：`3000-3099`（避免与现有菜单冲突），见 `sql/flow_sql.sql`：
+菜单 ID 段：`3000-3099`（避免与现有菜单冲突），见 `sql/system_init_data.sql`「工作流菜单」节：
 
 ```
 3000 工作流管理（目录）
@@ -217,7 +217,7 @@ flowable:
 ```
 
 > 该段位是踩过两次主键冲突后用实测占用定下的（原 1500/2000 段均与 `system_init_data.sql` 冲突），
-> 详见 `sql/flow_sql.sql` 文件头。新增菜单前先 `SELECT id, parent_id, name FROM sys_menu ORDER BY id` 核对占用。
+> 详见 `sql/system_init_data.sql` 工作流菜单节的文件头。新增菜单前先 `SELECT id, parent_id, name FROM sys_menu ORDER BY id` 核对占用。
 
 超级管理员（`role_id=1`）通过 `@SaCheckPermission(orRole = BaseConstant.ROLE_SUPER_ADMIN)` 自动拥有所有权限，无需在 `sys_role_menu` 表配置。
 

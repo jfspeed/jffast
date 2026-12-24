@@ -1,8 +1,11 @@
 -- =============================================
--- sys_ 开头的表（系统表）
+-- 系统表结构（系统模块 + 岗位 / 异步任务 / 文件 / 通知模板 / 社交绑定 / 工作流业务表 + Quartz）
 -- =============================================
--- ⚠️ 危险脚本：本文件包含 DROP TABLE IF EXISTS，会清空同名表数据。
---    仅用于全新库初始化或明确要重置系统表的场景；生产/存量库执行前必须先备份。
+-- 全新库执行本文件即可建齐全部表；各节按模块分块，新增表加在对应分块末尾。
+-- ⚠️ 核心系统表（sys_tenant/sys_log/...）保留 DROP TABLE IF EXISTS：本文件仅用于
+--    全新库初始化或明确要重置系统表的场景；生产/存量库执行前必须先备份。
+--    其余模块表用 CREATE TABLE IF NOT EXISTS + 幂等升级语句，不删已有数据。
+-- 初始数据（菜单 / 角色 / 默认账号 / 通知模板 / 流程分类等）在 system_init_data.sql。
 -- =============================================
 
 -- ----------------------------
@@ -394,8 +397,8 @@ CREATE TABLE `sys_notification_record` (
 -- ============================================================================
 -- Quartz 定时任务表（QRTZ_*，JDBC 作业存储）
 --
--- DDL 与 sql/quartz.sql **逐字一致**，本脚本自带一份：跑完 system_sql.sql 即可启动，
--- 不必再单独执行 quartz.sql（两份幂等，同跑也不冲突）。
+-- DDL 与 Quartz 官方 tables_mysql_innodb.sql **逐字一致**，本脚本自带一份：跑完 system_sql.sql 即可启动，
+-- 不必再单独执行 Quartz 建表脚本。
 --
 -- 为什么必须大写 QRTZ_*：application.yml 里 org.quartz.jobStore.tablePrefix=QRTZ_，
 -- Quartz 生成的 SQL 全是大写表名；在 lower_case_table_names=0 的库（Linux、Docker MySQL、
@@ -591,3 +594,304 @@ CREATE INDEX IDX_QRTZ_FT_J_G ON QRTZ_FIRED_TRIGGERS(SCHED_NAME,JOB_NAME,JOB_GROU
 CREATE INDEX IDX_QRTZ_FT_JG ON QRTZ_FIRED_TRIGGERS(SCHED_NAME,JOB_GROUP);
 CREATE INDEX IDX_QRTZ_FT_T_G ON QRTZ_FIRED_TRIGGERS(SCHED_NAME,TRIGGER_NAME,TRIGGER_GROUP);
 CREATE INDEX IDX_QRTZ_FT_TG ON QRTZ_FIRED_TRIGGERS(SCHED_NAME,TRIGGER_GROUP);
+
+-- =============================================
+-- 岗位管理（sys_post / sys_user_post）
+-- =============================================
+
+-- ----------------------------
+-- 岗位表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `sys_post` (
+    `id`          bigint       NOT NULL COMMENT '岗位ID',
+    `tenant_id`   bigint       DEFAULT NULL COMMENT '租户ID',
+    `post_code`   varchar(64)  NOT NULL COMMENT '岗位编码',
+    `post_name`   varchar(64)  NOT NULL COMMENT '岗位名称',
+    `sort`        int          NOT NULL DEFAULT 0 COMMENT '排序',
+    `state`       tinyint      NOT NULL DEFAULT 1 COMMENT '状态（1正常 0停用）',
+    `remark`      varchar(255) DEFAULT NULL COMMENT '备注',
+    `create_by`   bigint       DEFAULT NULL COMMENT '创建者ID',
+    `create_time` datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`   bigint       DEFAULT NULL COMMENT '更新者ID',
+    `update_time` datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`) USING BTREE,
+    UNIQUE KEY `uk_post_code` (`post_code`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='岗位表';
+
+-- ----------------------------
+-- 用户岗位关联表（一人多岗；与 sys_user_role / sys_user_dept 同构）
+-- 幂等：可重复执行。存量库重跑本文件即可拿到这张表。
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `sys_user_post` (
+    `user_id`   bigint NOT NULL COMMENT '用户ID',
+    `post_id`   bigint NOT NULL COMMENT '岗位ID',
+    `tenant_id` bigint DEFAULT NULL COMMENT '租户ID',
+    PRIMARY KEY (`post_id`, `user_id`) USING BTREE,
+    KEY `idx_user_id` (`user_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='用户岗位关联';
+
+-- =============================================
+-- 异步任务（sys_task）
+-- =============================================
+
+-- ----------------------------
+-- 异步任务表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `sys_task` (
+    `id`            bigint        NOT NULL COMMENT '任务ID',
+    `tenant_id`     bigint        DEFAULT NULL COMMENT '租户ID',
+    `task_type`     varchar(32)   NOT NULL COMMENT '任务类型（export导出 / import导入）',
+    `biz_type`      varchar(32)   NOT NULL COMMENT '业务类型（user用户）',
+    `title`         varchar(200)  DEFAULT NULL COMMENT '任务标题',
+    `status`        tinyint       NOT NULL DEFAULT 0 COMMENT '状态（0待处理 1进行中 2已完成 3失败）',
+    `progress`      int           NOT NULL DEFAULT 0 COMMENT '进度（0-100）',
+    `total_rows`    int           DEFAULT NULL COMMENT '总行数',
+    `success_rows`  int           DEFAULT NULL COMMENT '成功行数',
+    `fail_rows`     int           DEFAULT NULL COMMENT '失败行数',
+    `fail_detail`   mediumtext    COMMENT '失败明细（多行文本）',
+    `file_path`     varchar(500)  DEFAULT NULL COMMENT '结果文件本地路径',
+    `file_name`     varchar(200)  DEFAULT NULL COMMENT '下载文件名',
+    `error_msg`     varchar(2000) DEFAULT NULL COMMENT '错误信息',
+    `create_by`     bigint        DEFAULT NULL COMMENT '创建者ID',
+    `create_time`   datetime      DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`     bigint        DEFAULT NULL COMMENT '更新者ID',
+    `update_time`   datetime      DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`) USING BTREE,
+    KEY `idx_tenant_id` (`tenant_id`) USING BTREE,
+    KEY `idx_create_by` (`create_by`) USING BTREE,
+    KEY `idx_status` (`status`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='异步任务表';
+
+-- =============================================
+-- 文件管理（sys_file）
+-- =============================================
+
+-- ----------------------------
+-- 文件记录表
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `sys_file` (
+    `id`            bigint       NOT NULL COMMENT '文件ID',
+    `tenant_id`     bigint       NOT NULL DEFAULT 0 COMMENT '租户ID（0=平台/单租户；与 sys_role 同口径）',
+    `file_name`     varchar(255) NOT NULL COMMENT '原始文件名',
+    `url`           varchar(500) NOT NULL COMMENT '内部存储定位键（/upload/... 形态），禁止对外直出',
+    `size`          bigint       DEFAULT NULL COMMENT '文件大小（字节）',
+    `mime`          varchar(128) DEFAULT NULL COMMENT 'MIME 类型',
+    `biz_type`      varchar(64)  DEFAULT NULL COMMENT '业务类型（上传前缀）',
+    `storage_type`  varchar(32)  DEFAULT NULL COMMENT '存储类型（local/minio/aliyun-oss/tencent-cos）',
+    `create_by`     bigint       DEFAULT NULL COMMENT '创建者ID',
+    `create_time`   datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`     bigint       DEFAULT NULL COMMENT '更新者ID',
+    `update_time`   datetime     DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`) USING BTREE,
+    KEY `idx_create_time` (`create_time`) USING BTREE,
+    KEY `idx_url` (`url`) USING BTREE,
+    KEY `idx_tenant_id` (`tenant_id`) USING BTREE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 ROW_FORMAT=DYNAMIC COMMENT='文件记录表';
+
+-- ----------------------------
+-- 存量库对齐（幂等）：把历史 NULL 的 tenant_id 落 0，并改成 NOT NULL DEFAULT 0
+-- 写法同 sys_social_bind 一节（information_schema + 动态 SQL 幂等套路）
+-- ----------------------------
+UPDATE `sys_file` SET `tenant_id` = 0 WHERE `tenant_id` IS NULL;
+
+SET @ddl := (
+    SELECT IF(COUNT(*) = 0,
+        'ALTER TABLE `sys_file` MODIFY COLUMN `tenant_id` bigint NOT NULL DEFAULT 0 COMMENT ''租户ID（0=平台/单租户；与 sys_role 同口径）''',
+        'DO 0')
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'sys_file'
+      AND COLUMN_NAME = 'tenant_id'
+      AND IS_NULLABLE = 'NO'
+      AND COLUMN_DEFAULT = '0'
+);
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- 租户维度索引（显式过滤用；重复执行不报错）
+SET @idx := (
+    SELECT IF(COUNT(*) = 0,
+        'ALTER TABLE `sys_file` ADD KEY `idx_tenant_id` (`tenant_id`)',
+        'DO 0')
+    FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'sys_file'
+      AND INDEX_NAME = 'idx_tenant_id'
+);
+PREPARE stmt FROM @idx;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- =============================================
+-- 通知模板（sys_notification_template_group / sys_notification_template）
+-- =============================================
+
+-- 通知模板分组表
+CREATE TABLE IF NOT EXISTS `sys_notification_template_group` (
+    `id`              BIGINT          NOT NULL COMMENT '主键ID',
+    `name`            VARCHAR(100)    NOT NULL COMMENT '分组名称',
+    `code`            VARCHAR(100)    NOT NULL COMMENT '分组编码',
+    `description`     VARCHAR(500)    NULL     COMMENT '描述',
+    `status`          TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+    `sort`            INT             NOT NULL DEFAULT 0 COMMENT '排序',
+    -- 本表**不设** is_deleted：Base 未启用逻辑删除（无 @TableLogic，删除为物理删除），
+    -- 建一个没人写、没人过滤的死列只会让"表结构 ↔ 实体"对不上账。
+    -- 需要逻辑删除的表：自己加 is_deleted 列 + @TableLogic，两者必须同时到位。
+    `create_by`       BIGINT          NULL     COMMENT '创建人ID',
+    `create_time`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`       BIGINT          NULL     COMMENT '更新人ID',
+    `update_time`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_code` (`code`),
+    KEY `idx_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='通知模板分组表';
+
+-- 通知模板表
+-- tenant_id 语义：0 = 平台默认模板（全局目录，升级时克隆给各启用租户）；
+--                非 0 = 租户自有模板，读写由 MyBatis-Plus 租户拦截器按上下文隔离。
+-- 唯一键从全局 uk_code 改为 uk_tenant_code：同 code 在不同租户各存一份。
+CREATE TABLE IF NOT EXISTS `sys_notification_template` (
+    `id`              BIGINT          NOT NULL COMMENT '主键ID',
+    `tenant_id`       BIGINT          NOT NULL DEFAULT 0 COMMENT '租户ID：0=平台默认模板',
+    `group_id`        BIGINT          NULL     COMMENT '分组ID',
+    `name`            VARCHAR(100)    NOT NULL COMMENT '模板名称',
+    `code`            VARCHAR(100)    NOT NULL COMMENT '模板编码',
+    `title_template`  VARCHAR(200)    NOT NULL COMMENT '标题模板（支持 ${变量} 占位）',
+    `content_template` TEXT           NOT NULL COMMENT '内容模板（支持 ${变量} 占位）',
+    `type`            VARCHAR(50)     NOT NULL DEFAULT 'system' COMMENT '通知类型：system-系统通知/biz-业务通知',
+    `level`           VARCHAR(20)     NOT NULL DEFAULT 'info' COMMENT '通知级别：info/warning/error',
+    `recipient_type`  VARCHAR(50)     NULL     DEFAULT 'all' COMMENT '默认接收人类型：all-全体/role-角色/dept-部门/user-用户',
+    `status`          TINYINT         NOT NULL DEFAULT 1 COMMENT '状态：0-禁用，1-启用',
+    `remark`          VARCHAR(500)    NULL     COMMENT '备注',
+    -- 同上：本表不设 is_deleted（Base 未启用逻辑删除）。
+    `create_by`       BIGINT          NULL     COMMENT '创建人ID',
+    `create_time`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by`       BIGINT          NULL     COMMENT '更新人ID',
+    `update_time`     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_tenant_code` (`tenant_id`, `code`),
+    KEY `idx_group_id` (`group_id`),
+    KEY `idx_tenant_status` (`tenant_id`, `status`),
+    KEY `idx_create_time` (`create_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='通知模板表';
+
+-- 存量库升级（幂等）：老版本表没有 tenant_id / 仍是全局 uk_code。
+-- MySQL 8 不支持 ADD COLUMN IF NOT EXISTS（MariaDB 才支持），故用 information_schema + 动态 SQL 判断。
+SET @has_tenant_col := (SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_notification_template' AND COLUMN_NAME = 'tenant_id');
+SET @sql := IF(@has_tenant_col = 0,
+    'ALTER TABLE `sys_notification_template` ADD COLUMN `tenant_id` BIGINT NOT NULL DEFAULT 0 COMMENT ''租户ID：0=平台默认模板'' AFTER `id`',
+    'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @has_old_uk := (SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_notification_template' AND INDEX_NAME = 'uk_code');
+SET @sql := IF(@has_old_uk > 0,
+    'ALTER TABLE `sys_notification_template` DROP INDEX `uk_code`',
+    'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @has_new_uk := (SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_notification_template' AND INDEX_NAME = 'uk_tenant_code');
+SET @sql := IF(@has_new_uk = 0,
+    'ALTER TABLE `sys_notification_template` ADD UNIQUE KEY `uk_tenant_code` (`tenant_id`, `code`)',
+    'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @has_tenant_status_idx := (SELECT COUNT(*) FROM information_schema.STATISTICS
+    WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_notification_template' AND INDEX_NAME = 'idx_tenant_status');
+SET @sql := IF(@has_tenant_status_idx = 0,
+    'ALTER TABLE `sys_notification_template` ADD KEY `idx_tenant_status` (`tenant_id`, `status`)',
+    'SELECT 1');
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+-- =============================================
+-- 社交账号绑定（sys_social_bind）
+-- =============================================
+
+-- ============================================================
+-- 社交账号绑定表（sys_social_bind）
+--
+-- tenant_id 说明（2026-10-13 补）：
+--   登录态的绑定/解绑/列表走的是**用户会话**，Pro 多租户开启后请求带租户上下文，
+--   租户拦截器会给本表 SQL 追加 tenant_id 条件。缺列时：
+--     · 个人中心「社交绑定」列表 → Unknown column（前端降级为空）
+--     · 绑定回调写库 → 500
+--   故本表带 tenant_id（实体不映射，拦截器 SQL 层注入，与 sys_user 等表同口径）。
+--   未登录的社交登录查询无租户上下文，不受影响。
+--
+-- 幂等性：CREATE IF NOT EXISTS 对存量库不生效，故文件尾部对 tenant_id 列做
+-- information_schema 判断 + 动态 SQL 补列（列已存在/表不存在都退化为 DO 0），
+-- 保证可反复执行。MySQL 8 不支持 `ADD COLUMN IF NOT EXISTS`。
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `sys_social_bind` (
+  `id` BIGINT NOT NULL COMMENT '主键ID',
+  `tenant_id` BIGINT DEFAULT NULL COMMENT '租户ID',
+  `user_id` BIGINT NOT NULL COMMENT '系统用户ID',
+  `provider` VARCHAR(32) NOT NULL COMMENT '社交平台标识(github/gitee等)',
+  `open_id` VARCHAR(128) NOT NULL COMMENT '社交平台用户ID',
+  `username` VARCHAR(128) DEFAULT NULL COMMENT '社交平台用户名',
+  `nickname` VARCHAR(128) DEFAULT NULL COMMENT '社交平台昵称',
+  `avatar_url` VARCHAR(512) DEFAULT NULL COMMENT '社交平台头像URL',
+  `create_by` BIGINT DEFAULT NULL COMMENT '创建人',
+  `create_time` DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_by` BIGINT DEFAULT NULL COMMENT '更新人',
+  `update_time` DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_provider_openid` (`provider`, `open_id`),
+  KEY `idx_user_id` (`user_id`),
+  KEY `idx_tenant_id` (`tenant_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社交账号绑定表';
+
+-- sys_social_bind.tenant_id（存量库升级）
+SET @ddl := (
+    SELECT IF(
+        (SELECT COUNT(*) FROM information_schema.TABLES
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_social_bind') > 0
+        AND (SELECT COUNT(*) FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_social_bind'
+            AND COLUMN_NAME = 'tenant_id') = 0,
+        'ALTER TABLE `sys_social_bind` ADD COLUMN `tenant_id` BIGINT DEFAULT NULL COMMENT ''租户ID'' AFTER `id`',
+        'DO 0'
+    )
+);
+PREPARE s FROM @ddl; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- sys_social_bind 索引（存量库升级）
+SET @ddl := (
+    SELECT IF(
+        (SELECT COUNT(*) FROM information_schema.TABLES
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_social_bind') > 0
+        AND (SELECT COUNT(*) FROM information_schema.STATISTICS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'sys_social_bind'
+            AND INDEX_NAME = 'idx_tenant_id') = 0,
+        'ALTER TABLE `sys_social_bind` ADD INDEX `idx_tenant_id` (`tenant_id`)',
+        'DO 0'
+    )
+);
+PREPARE s FROM @ddl; EXECUTE s; DEALLOCATE PREPARE s;
+
+-- =============================================
+-- 工作流业务表（wf_category）
+--   菜单 ID 段 3000-3099、占用核对规矩见 system_init_data.sql 的「工作流菜单」节。
+-- =============================================
+
+-- ----------------------------
+-- Table structure for wf_category（流程分类）
+-- ----------------------------
+CREATE TABLE IF NOT EXISTS `wf_category` (
+    `id` bigint NOT NULL COMMENT '主键ID',
+    `category_code` varchar(50) NOT NULL COMMENT '分类编码（对应 Flowable process category，如 leave/expense）',
+    `category_name` varchar(100) NOT NULL COMMENT '分类名称',
+    `sort` int DEFAULT 0 COMMENT '排序（asc）',
+    `status` int DEFAULT 0 COMMENT '状态：0=启用，1=禁用',
+    `remark` varchar(500) DEFAULT NULL COMMENT '备注',
+    `tenant_id` bigint DEFAULT NULL COMMENT '租户ID',
+    `create_by` bigint DEFAULT NULL COMMENT '创建者ID',
+    `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    `update_by` bigint DEFAULT NULL COMMENT '更新者ID',
+    `update_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '更新时间',
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_category_code` (`category_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='流程分类表';

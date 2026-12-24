@@ -233,7 +233,7 @@ spring:
     #   (instance_id, fired_entry_id) 也会互相踩。改成 isClustered=true + instanceId=AUTO 后，
     #   各实例靠行锁 + clusterCheckin 保证同一时刻只有一个实例领取 trigger。
     #   单实例也照此配置：集群检查只是每 20s 一次 SELECT/UPDATE，代价可忽略，省掉"扩容时忘改配置"。
-    # 建表：sql/system_sql.sql 的 Quartz 段（或独立的 sql/quartz.sql），initialize-schema=never 不自动建。
+    # 建表：sql/system_sql.sql 的 Quartz 段，initialize-schema=never 不自动建。
     # instanceName = Quartz 行分区键（QRTZ_*.SCHED_NAME）：**同库不同应用必须用不同值**，
     #   否则两个应用会被并进同一个集群、互相领取对方的 trigger（base=JfFastScheduler，Pro 另起一名）。
     job-store-type: jdbc

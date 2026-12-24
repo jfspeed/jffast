@@ -46,7 +46,7 @@ RSAUtil.generateKey();  // 返回 [publicKey, privateKey]
 ### 2. 初始化数据库
 
 **导入哪些文件、按什么顺序**，以仓根 [README.md「快速开始 → 2. 初始化数据库」](../README.md#2-初始化数据库)
-的 SOURCE 列表为唯一权威（14 条，按行序即序号 1–14，`--` 注释掉的可选行同样占序号）；
+的 SOURCE 列表为唯一权威（5 条：前 3 条必选，后 2 条为可选模块；`--` 注释掉表示默认不执行）；
 本指南不复制一份（两处清单必然漂移）。
 本机 MySQL 的命令形态：
 
@@ -61,8 +61,8 @@ mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -ptest1234 jffast < sq
 
 - `flowable_schema/flowable_mysql_all.sql` **必须导入，且要在首次启动前**：引擎启动即初始化，
   而同实例别的库带 `ACT_*` 时它不会自建表，缺表即以 `Table 'xxx.act_ge_property' doesn't exist` 启动失败。
-- 清单里带菜单种子的脚本（`sys_post.sql` / `sys_task.sql` / `sys_file.sql` / `sys_notification_template.sql`）
-  不能省：前三者的前端菜单在各自脚本里播种（不在 `system_init_data.sql`），缺表会在点开菜单时报 `Unknown table`。
+- 必选的 `system_sql.sql` / `system_init_data.sql` 已涵盖系统表、岗位、异步任务、文件管理、
+  通知模板、社交绑定、工作流业务表及对应菜单种子，不能只导其中一份（缺表会在点开菜单时报 `Unknown table`）。
 
 ### 3. 准备镜像
 
@@ -142,13 +142,10 @@ cp deploy/.env.example deploy/.env     # 填 RSA 密钥对与 JFFAST_INIT_PASSWO
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```
 
-首次启动按 `deploy/docker-compose.yml` 的 `01`–`14` 自动播种，与仓根 README
-「快速开始 → 2. 初始化数据库」SOURCE 列表（14 条，按行序即序号 1–14）**逐行同序**
-——编号 = 那份清单的行序序号。默认执行的是 README 的 **13 条**：示例模块与 AI 知识库都在内，
-唯一注释掉的是 `09 social_bind.sql`（README 里同样是 `--` 注释的可选行）。
-2026-10-29 起补齐到这里；此前只挂 01–08，同一句「照文档从零装」在 Docker 下会少 4 张 demo 表、
-5 张 AI 表、2 段菜单种子与 1 个示例任务。不需要示例模块 / AI 知识库的部署，
-把 `10`–`14` 对应行注释掉即可（注释不影响其余编号与顺序）。
+首次启动按 `deploy/docker-compose.yml` 的 `01`–`03` 自动播种，与仓根 README
+「快速开始 → 2. 初始化数据库」SOURCE 列表**逐行同序**（编号 = 那份清单的行序）。
+默认执行的是 3 条必选；`04 demo_all`（示例模块）与 `05 ai_knowledge`（AI 知识库）默认注释，
+需要时去掉对应行的注释即可（注释不影响其余编号与顺序）。
 
 > **播种字符集**：播种由 `deploy/seed-sql.sh` 统一执行（SQL 文件挂在 `/seed-sql`），脚本显式用
 > `mysql --default-character-set=utf8mb4`。不要把这些 `.sql` 改挂回 `/docker-entrypoint-initdb.d`：
@@ -160,8 +157,8 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 > **跳过全部播种**。结果：`docker ps` 显示 healthy、healthcheck 也通过，但表/菜单缺失
 > （接口 500、登录后没有菜单）。
 >
-> **预期规模**：默认 13 条播种完是 **88 张表 / 142 条菜单 / 39 张 `ACT_*`**；
-> 放开 `09 social_bind.sql` 是 **89 / 142 / 39**；把 `10`–`14` 注释掉则是 **80 / 107 / 39**。
+> **预期规模**（静态统计）：默认 3 条播种完约 **82 张表 / 107 条菜单（含 39 张 `ACT_*`）**；
+> 加 `04 demo_all` 是 **86 / 127**；加 `05 ai_knowledge` 是 **87 / 122**；两条都加是 **91 / 142**。
 > 数字对不上，基本就是某个脚本报错让整条链被跳过（`docker logs` 里能看到第一个 `ERROR`）。
 >
 > 核一眼就够：

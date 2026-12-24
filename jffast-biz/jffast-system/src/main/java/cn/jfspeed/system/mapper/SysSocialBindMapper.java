@@ -39,8 +39,8 @@ public interface SysSocialBindMapper {
     int deleteByUserId(@Param("userId") Long userId);
 
     /**
-     * {@code sys_social_bind} 是否已导入（该表由**可选**脚本 {@code sql/social_bind.sql} 创建，
-     * 不在 {@code sql/system_sql.sql} 里）。返回 0 = 表不存在。
+     * {@code sys_social_bind} 是否已导入（该表已并入 {@code sql/system_sql.sql}；
+     * 旧版为可选脚本 social_bind.sql，存量库可能尚未导入）。返回 0 = 表不存在。
      *
      * <p>为什么需要：{@code jffast.social.enabled=true} 只说明部署方想用社交功能，
      * 并不能证明他导了那张可选脚本。表不存在时无条件 DELETE 会让删号直接 500。
