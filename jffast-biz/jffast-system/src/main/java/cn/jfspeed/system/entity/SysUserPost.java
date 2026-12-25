@@ -15,12 +15,18 @@
  */
 package cn.jfspeed.system.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
  * 用户岗位关联
+ *
+ * <p>表为联合主键 (user_id, post_id)；MyBatis-Plus 只支持单主键，这里用 {@code @TableId}
+ * 标出 user_id 仅用于消除启动时的「无主键」告警——本实体没有 byId 语义，
+ * 查询/删除请一律走 Wrapper，不要调用 {@code selectById} / {@code deleteById}。
  *
  * <p>刻意不声明 {@code tenantId}：表上有该列；字段一旦进入实体，MyBatis-Plus 生成的 INSERT
  * 会带上列名，租户拦截器便不会注入取值，无登录上下文的路径（启动 Runner、定时任务）会写出
@@ -33,9 +39,9 @@ import lombok.Data;
 public class SysUserPost {
 
     /**
-     * 用户ID
+     * 用户ID（联合主键之一，仅作 MyBatis-Plus 主键占位）
      */
-    @TableField(value = "user_id")
+    @TableId(value = "user_id", type = IdType.INPUT)
     private Long userId;
 
     /**

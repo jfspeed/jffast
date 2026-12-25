@@ -7,6 +7,8 @@
 | **A 本地脚本**（推荐） | 日常开发、调试 | JDK 21、Maven 3.9+、Docker（或自备 MySQL 8 / Redis 7） | `java deploy/InitDb.java` |
 | **B Docker 全栈** | 只想看效果、演示机 | Docker 24+、Compose v2 | `bash deploy/init.sh` + `docker compose ... up -d --build` |
 
+> **Windows 用户**：方式 A 的命令（`docker compose up -d` / `java deploy/InitDb.java` / `mvn`）在 PowerShell / CMD 下可直接使用，无需改动；方式 B 的 `deploy/init.sh`、`gen-rsa.sh`、`seed-sql.sh` 是 Bash 脚本，需要 Git Bash 或 WSL（不想装 Bash 就走方式 A 手工步骤）。
+
 ---
 
 ## 方式 A：本地启动（推荐）

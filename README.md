@@ -243,6 +243,8 @@ cd jffast-boot && mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
 前端另 clone `jffast-ui` 到同级目录后 `npm ci && npm run dev`（见 [jffast-ui](https://github.com/jfspeed/jffast-ui)）。
 
+> **Windows 用户**：上面这套本地启动命令在 PowerShell / CMD 下可直接照抄（无需改动）；`bash deploy/init.sh` 等 `.sh` 脚本需要 Git Bash 或 WSL。PowerShell 里没有 `export`，环境变量写法见「方式 B → 3）启动」的 PowerShell 示例。
+
 **`deploy/InitDb.java` 的前提与行为**：
 
 - 前提：JDK 21；能访问 Maven 仓库（首次自动下载 `mysql-connector-j` 到 `~/.jffast/lib/`）或本机已有驱动（`-cp` / `--driver-jar` / `JFFAST_MYSQL_JDBC_JAR` / `deploy/lib/` / `~/.m2`）。
@@ -418,6 +420,21 @@ export REDIS_HOST=<你的Redis> REDIS_PORT=6379 REDIS_PASSWORD=<口令> REDIS_DA
 export RSA_PRIVATE_KEY='<私钥>' RSA_PUBLIC_KEY='<公钥>'   # 必须与前端 VITE_RSA_PUBLIC_KEY 同一对
 export JFFAST_INIT_PASSWORD='<admin 初始口令>'             # prod 必填
 export JFFAST_FILE_SIGN_SECRET='<文件签名密钥>'            # prod 必填，多实例须一致
+
+java -jar jffast-boot/target/jffast-boot.jar
+```
+
+Windows PowerShell 等价写法（`export` 改为 `$env:`）：
+
+```powershell
+$env:SPRING_PROFILES_ACTIVE = 'prod'
+$env:SERVER_PORT = '7200'
+$env:MYSQL_HOST = '<你的MySQL>'; $env:MYSQL_PORT = '3306'; $env:MYSQL_DB = 'jffast'
+$env:MYSQL_USER = '<用户>'; $env:MYSQL_PASSWORD = '<口令>'
+$env:REDIS_HOST = '<你的Redis>'; $env:REDIS_PORT = '6379'; $env:REDIS_PASSWORD = '<口令>'; $env:REDIS_DATABASE = '0'
+$env:RSA_PRIVATE_KEY = '<私钥>'; $env:RSA_PUBLIC_KEY = '<公钥>'   # 必须与前端 VITE_RSA_PUBLIC_KEY 同一对
+$env:JFFAST_INIT_PASSWORD = '<admin 初始口令>'                   # prod 必填
+$env:JFFAST_FILE_SIGN_SECRET = '<文件签名密钥>'                  # prod 必填，多实例须一致
 
 java -jar jffast-boot/target/jffast-boot.jar
 ```

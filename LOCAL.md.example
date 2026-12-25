@@ -1,0 +1,16 @@
+# LOCAL.md — 本机私有值模板
+
+> 把本文件复制为 `LOCAL.md` 再填写实际值；`LOCAL.md` 已列入 `.gitignore`，不会被提交。
+> `AGENTS.md` 里「本机绝对路径等实际值见 `LOCAL.md`」说的就是这份文件。
+
+| 项 | 本机实际值 | 用途 |
+| --- | --- | --- |
+| JDK 21 | `C:/path/to/jdk-21` | `mvn` 与 `java deploy/InitDb.java` 用（`JAVA_HOME`） |
+| Maven 3.9+ | `C:/path/to/apache-maven-3.9.x` | 也可用仓库自带 `mvnw` / `mvnw.cmd` |
+| MySQL | `127.0.0.1:3306` / `root` / `<口令>` / 库 `jffast` | 对应 `MYSQL_HOST/PORT/USER/PASSWORD/DB` |
+| Redis | `127.0.0.1:6379` / `<口令>` / db `0` | 对应 `REDIS_HOST/PORT/PASSWORD/DATABASE` |
+
+## 不该写进 `AGENTS.md` 的值
+
+- 身份类：姓名、邮箱、手机号、账号名、本机用户名
+- 环境类：本机绝对路径、私有端口、内部域名、内部项目名

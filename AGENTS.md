@@ -277,7 +277,7 @@ jffast/                      ← 后端 Base 根（父 POM，packaging=pom，ver
 | Redis | 7.0+ |
 
 编译（仓库根）：`mvn compile -DskipTests`  
-本机绝对路径等实际值见不入库的 **`LOCAL.md`**。
+本机绝对路径等实际值见不入库的 **`LOCAL.md`**（模板：`LOCAL.md.example`，复制为 `LOCAL.md` 后填写）。
 
 ## 二、架构与目录结构
 
@@ -329,7 +329,7 @@ jffast (pom)
 
 ## 三、环境要求（汇总）
 
-见 §1.4。本机专属配置（绝对路径、本地账号）**不要写在这里**，放不入库的 `LOCAL.md`。
+见 §1.4。本机专属配置（绝对路径、本地账号）**不要写在这里**，放不入库的 `LOCAL.md`（模板：`LOCAL.md.example`）。
 
 ## 四、开发规范索引
 

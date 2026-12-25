@@ -15,12 +15,17 @@
  */
 package cn.jfspeed.system.entity;
 
+import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 /**
  * 用户角色关联
+ * <p>表为联合主键 (user_id, role_id)；MyBatis-Plus 只支持单主键，这里用 {@code @TableId}
+ * 标出 user_id 仅用于消除启动时的「无主键」告警——本实体没有 byId 语义，
+ * 查询/删除请一律走 Wrapper，不要调用 {@code selectById} / {@code deleteById}。
  *
  * @author jffast
  */
@@ -29,9 +34,9 @@ import lombok.Data;
 public class SysUserRole {
 
     /**
-     * 用户ID
+     * 用户ID（联合主键之一，仅作 MyBatis-Plus 主键占位）
      */
-    @TableField(value = "user_id")
+    @TableId(value = "user_id", type = IdType.INPUT)
     private Long userId;
 
     /**
