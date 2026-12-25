@@ -557,7 +557,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * 所以要"某条任务不并发执行"只能换类：
      * <ul>
      *   <li>`concurrent = 1`（允许并发）⇒ {@link DefaultQuartzJob}；</li>
-     *   <li>其它（交付默认 0）⇒ {@link DisallowConcurrentQuartzJob}（带 {@code @DisallowConcurrentExecution}）。</li>
+     *   <li>其它（默认 0）⇒ {@link DisallowConcurrentQuartzJob}（带 {@code @DisallowConcurrentExecution}）。</li>
      * </ul>
      * `concurrent` 必须真正参与执行类选择（只塞进 JobDataMap、没有读取方时是死配置）；
      * `sync()` 会在执行类不一致时重建触发器。

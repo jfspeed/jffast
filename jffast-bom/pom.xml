@@ -204,10 +204,9 @@
             </dependency>
         <!-- FastExcel 1.3.0 -> POI 5.4.1 需要 commons-compress >= 1.26 的新
              `putArchiveEntry(ZipArchiveEntry)`；直接依赖（minio 等）把版本拉回 1.24.0
-             时会在Excel 导出触发 NoSuchMethodError（2026-10-17 实测）。显式管理。
+             时会在 Excel 导出触发 NoSuchMethodError。显式管理。
              1.28.0：既满足 POI 的 >= 1.26，也是 minio 8.6.0 自己要的版本——
-             此前钉在 1.27.1 时，minio 要求的 1.28.0 被 dependencyManagement 静默降级
-             （同 2026-11-02 MyBatis-Plus 那类「一方要新版、另一方钉旧版」的形状）。 -->
+             钉在更低版本时，minio 要求的 1.28.0 会被 dependencyManagement 静默降级。 -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-compress</artifactId>
@@ -237,7 +236,6 @@
                  （只在 jffast-starter-file 里声明一次用于「最近路径优先」覆盖）。
                  此前钉在 4.12.0（首发时带进来的旧版），把 minio 要的 5.1.0 静默降级了
                  一个**大版本**——4.x 与 5.x 的 API 不兼容，minio 走网络时才会炸，
-                 与 2026-11-02 MyBatis-Plus 那起事故是同一种形状。
 
                  ⚠️ okhttp 5 是 Kotlin 多平台布局：okhttp:5.1.0 在 Maven 里是个
                  **767 字节的空壳 jar**（只有 META-INF，真实类一个都没有），
@@ -294,7 +292,7 @@
             </dependency>
             <!-- 安全：bcprov 是 commons-compress（经 POI）的传递依赖，本项目源码零引用，
                  但依赖扫描仍会按字面命中告警，故由 BOM 统一钉住版本。
-                 2026-11-02 一次性升到 1.86（1.x 线当前最新），4 条告警全部消除：
+                 当前版本 1.86（1.x 线最新），相关告警全部消除：
                    CVE-2025-14813 GOST 28147 CTR 密钥流复用（CRITICAL）→ 修复于 1.80.2
                    CVE-2026-0636  LDAP 注入（MEDIUM）              → 修复于 1.84
                    CVE-2026-13506 ASN.1 嵌套深度守卫重置（HIGH）  → 修复于 1.85

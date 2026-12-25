@@ -60,7 +60,7 @@ public class JfFastSecurityAutoConfiguration {
     /**
      * 真实客户端 IP 的统一解析入口。
      * <p>
-     * 限流（{@link IpRateLimiter}）、操作/错误日志切面、商业版的 IP 白名单都调这个 Bean，
+     * 限流（{@link IpRateLimiter}）、操作/错误日志切面、IP 白名单等扩展能力都调这个 Bean，
      * 于是「代理拓扑长什么样」只需在 {@code jffast.security.trusted-proxies} 配一次。
      * <p>
      * 类本身在 {@code jffast-common}（日志切面对本 Starter 是 optional 依赖，见那个类的 javadoc），

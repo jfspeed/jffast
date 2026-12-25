@@ -18,7 +18,7 @@ package cn.jfspeed.job.handler;
 import org.quartz.DisallowConcurrentExecution;
 
 /**
- * 不并发执行的执行体 —— 对应 `sys_job.concurrent = 0`（交付默认）。
+ * 不并发执行的执行体 —— 对应 `sys_job.concurrent = 0`（默认）。
  *
  * <p><b>为什么需要单独一个类</b>：Quartz 的并发控制是 **Job 类级注解**
  * （{@link DisallowConcurrentExecution} 的语义按 `JobKey` 生效，跟"行"无关），
