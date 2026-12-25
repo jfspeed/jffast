@@ -38,9 +38,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * 以便单独观察 Boot 原生属性是否仍然生效。三类结论各一条用例：
  * <ul>
  * <li>仍在生效：{@code date-format} / {@code time-zone} / {@code default-property-inclusion}</li>
- * <li>已被移除且静默忽略：{@code parser.*} / {@code generator.*}（改为 {@code read.*} / {@code write.*}）</li>
- * <li>语义已变：Jackson 2 的 {@code serialization.write-dates-as-timestamps} 常量在 Jackson 3 已移出
- *     {@code SerializationFeature}，绑定直接失败（不再静默）</li>
+ * <li>Jackson 3 中无对应属性、绑定静默忽略：{@code parser.*} / {@code generator.*}
+ *     （读写前缀为 {@code read.*} / {@code write.*}）</li>
+ * <li>{@code serialization.write-dates-as-timestamps} 常量不在 Jackson 3 的
+ *     {@code SerializationFeature} 中，绑定直接失败（不做静默忽略）</li>
  * </ul>
  *
  * @author jffast

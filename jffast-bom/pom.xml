@@ -182,8 +182,8 @@
                 <artifactId>hutool-all</artifactId>
                 <version>5.8.43</version>
             </dependency>
-        <!-- Hutool PinyinUtil 的拼音引擎（TinyPinyin，Apache-2.0）：createDictCode 用，缺它 500（2026-10-17 实测） -->        <!-- Hutool PinyinUtil 的拼音引擎（Bopomofo4j，Apache-2.0）：「生成代号」。
-             2026-10-17 实测：TinyPinyin 引擎在 hutool 5.8.43 下 getFirstLetter 对中文返回空；
+        <!-- Hutool PinyinUtil 的拼音引擎（TinyPinyin，Apache-2.0）：createDictCode 用，缺它时返回 500 -->        <!-- Hutool PinyinUtil 的拼音引擎（Bopomofo4j，Apache-2.0）：「生成代号」。
+             TinyPinyin 引擎在 hutool 5.8.43 下 getFirstLetter 对中文返回空；
              jpinyin/pinyin4j license 均含 GPL 分支，公开仓不用；Bopomofo4j 是 hutool
              5.8.40+ 官方引擎且零外部词库依赖。其默认「沙盒模式」运行期连 Maven 下载新 jar，
              框架在 SysRoleController 静态块强制 local()（离线/内网边界）。 -->
@@ -324,7 +324,7 @@
             <!-- ─── 多数据库 JDBC 驱动版本管理 ─── -->
             <!-- MyBatis-Plus 代码层原生支持多数据库（PaginationInnerInterceptor 自动识别 DbType）， -->
             <!-- 业务项目按需在 jffast-starter-mybatis 之外引入对应驱动即可。 -->
-            <!-- MySQL / PostgreSQL / Oracle 驱动版本由 Spring Boot 自带 BOM 管理，此处不再重复声明； -->
+            <!-- MySQL / PostgreSQL / Oracle 驱动版本由 Spring Boot 自带 BOM 管理，此处不重复声明； -->
             <!-- DM / Kingbase 驱动 Spring Boot 不管理，由 jffast-bom 统一管控版本。 -->
             <!-- 注意：DM / Kingbase 驱动可能不在 Maven Central，需用户从官方获取后 install 到本地仓库或私服。 -->
             <dependency>

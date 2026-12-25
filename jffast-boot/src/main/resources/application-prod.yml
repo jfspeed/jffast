@@ -2,7 +2,7 @@ spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
     # 生产默认强制 TLS（sslMode=REQUIRED）；如内部环境未启用 MySQL TLS，可用 MYSQL_SSL_MODE 显式放宽
-    # 不再使用 useSSL=false + allowPublicKeyRetrieval=true（明文连接 + 允许明文取公钥，易被中间人窃取凭据）
+    # 禁止 useSSL=false + allowPublicKeyRetrieval=true（明文连接 + 允许明文取公钥，易被中间人窃取凭据）
     url: jdbc:mysql://${MYSQL_HOST}:${MYSQL_PORT:3306}/${MYSQL_DB:jffast}?useUnicode=true&characterEncoding=utf-8&sslMode=${MYSQL_SSL_MODE:REQUIRED}&serverTimezone=Asia/Shanghai
     username: ${MYSQL_USER}
     password: ${MYSQL_PASSWORD}

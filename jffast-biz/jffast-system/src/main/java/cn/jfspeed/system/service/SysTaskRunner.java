@@ -115,7 +115,7 @@ public class SysTaskRunner {
                     } else {
                         DataScopeContext.clear();
                     }
-                    // 提交线程已判定过数据权限：工作线程不再拿空用户重算，否则「不受限」会被误判成拒绝
+                    // 提交线程已判定过数据权限：工作线程不得拿空用户重算，否则「不受限」会被误判成拒绝
                     if (context.scopeResolved()) {
                         DataScopeContext.markResolved();
                     } else {
@@ -182,7 +182,7 @@ public class SysTaskRunner {
      *
      * <p>存储根（{@code jffast.file.storage.local.path}）是已登记上传文件（{@code sys_file}）
      * 的实际落盘位置，读取收口到受控下载 {@code /sys/file/download/{id}}（登录 + 归属校验）与
-     * 签名直显 {@code /sys/file/view/{id}?ticket=...}；{@code /upload/**} 匿名静态映射已下线。
+     * 签名直显 {@code /sys/file/view/{id}?ticket=...}；文件不提供 {@code /upload/**} 匿名静态映射。
      * 任务产物是异步导出的用户数据（手机号、邮箱）和管理员上传的待导入文件，它们游离于
      * {@code sys_file} 登记之外——一旦放进存储根，就会一并进入文件管理页 / 归属审计视野，
      * 与业务上传混放。产物只应经 {@code /sys/task/download/{id}}（登录 + 归属校验）读取，

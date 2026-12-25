@@ -158,10 +158,8 @@ git clone https://github.com/your-username/jffast.git
 cd jffast
 
 # 2. 初始化数据库
-#    完整清单与导入顺序以 README.md「快速开始 → 2. 初始化数据库」为唯一权威，
-#    本文不复制一份（两处清单必然漂移）。命令形态：
-#      mysql -h 127.0.0.1 -uroot -ptest1234 jffast < sql/<清单里的文件>.sql
-#    ⚠ 其中 sql/flowable_schema/flowable_mysql_all.sql 必须在**首次启动前**导入，缺它后端起不来。
+#    初始化步骤、SQL 清单与导入顺序统一见 docs/quickstart.md。
+#    其中 sql/flowable_schema/flowable_mysql_all.sql 必须在**首次启动前**导入，缺它后端起不来。
 
 # 3. 编译后端
 mvn clean install -DskipTests
@@ -183,9 +181,7 @@ npm run dev
 docker compose up -d
 
 # 导入 SQL（根目录 compose 只起 MySQL + Redis，不自动播种）
-#    完整清单与导入顺序以 README.md「快速开始 → 2. 初始化数据库」为唯一权威，
-#    本文不复制一份（两处清单必然漂移）。命令形态：
-#      mysql -h 127.0.0.1 -uroot -ptest1234 jffast < sql/<清单里的文件>.sql
+#    初始化步骤、SQL 清单与导入顺序统一见 docs/quickstart.md。
 ```
 
 ## 项目结构
@@ -258,7 +254,7 @@ jffast/
 
 ## 获取帮助
 
-- **文档**：[README](README.md) 与 [docs/ 目录](https://github.com/jfspeed/jffast/tree/main/docs)（独立文档站尚未上线）
+- **文档**：[README](README.md) 与 [docs/ 目录](https://github.com/jfspeed/jffast/tree/master/docs)
 - **Issues**：[GitHub Issues](https://github.com/jfspeed/jffast/issues)
 - **讨论**：[GitHub Discussions](https://github.com/jfspeed/jffast/discussions)
 

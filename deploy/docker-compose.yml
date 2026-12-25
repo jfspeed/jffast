@@ -27,8 +27,8 @@
 #     docker run --rm -v deploy_mysql-data:/from -v jffast-backend_mysql-data:/to alpine cp -a /from/. /to/
 #   要么确认旧库无需保留后 `docker volume rm deploy_mysql-data`，下次 up 自动重新播种。
 #
-# ⚠ 容器名走 `${CONTAINER_NAME_PREFIX:-jffast-}`：默认仍是 jffast-mysql / jffast-redis /
-#   jffast-backend（旧名不变）。同一宿主机要再跑一套同名栈时，给第二套一个唯一前缀
+# ⚠ 容器名走 `${CONTAINER_NAME_PREFIX:-jffast-}`：默认为 jffast-mysql / jffast-redis /
+#   jffast-backend。同一宿主机要再跑一套同名栈时，给第二套一个唯一前缀
 #   （如 CONTAINER_NAME_PREFIX=acme-）即可并存——`-p <项目名>` 只改项目名（卷名/网络名），
 #   改不了这里显式声明的 container_name，只换项目名照样会 Conflict。
 name: jffast-backend
@@ -60,8 +60,8 @@ services:
       #   改那边的清单要同时改这里；在这里另立一份顺序 = 第二事实源。
       #
       # 只挂「文件」不挂整个 sql/ 目录：
-      #   sql/ 下还有 sys_file_migration.sql 等不在清单里的脚本，整目录挂进 /seed-sql 会被
-      #   00-seed-sql.sh 全量执行（且按文件名排序，不等于依赖顺序）。用文件级挂载 + 数字前缀定序。
+      #   整目录挂进 /seed-sql 会被 00-seed-sql.sh 全量执行（且按文件名排序，不等于依赖顺序）。
+      #   用文件级挂载 + 数字前缀定序。
       #
       # 默认执行 = README 的 3 条必选（01–03）；04 demo_all / 05 ai_knowledge 默认注释，
       #   需要示例模块 / AI 知识库时去掉对应行注释（注释不影响其余编号与顺序）。

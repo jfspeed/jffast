@@ -154,7 +154,7 @@ public class SocialLoginService {
     }
 
     /**
-     * 绑定社交账号：只接受回调签发的一次性票据，不再信任客户端提交的 {@link SocialUser}。
+     * 绑定社交账号：只接受回调签发的一次性票据，客户端提交的 {@link SocialUser} 不作为绑定依据。
      */
     public void bind(String ticket) {
         LoginUser user = LoginUtil.getLoginUser();

@@ -224,7 +224,7 @@ public class SysRoleService extends BaseService<SysRoleMapper, SysRole>{
                 sysRoleMenuService.insertBatch(list);
             }
         }
-        // 绑定已变更：立即失效该角色权限缓存（含历史无 TTL 哈希字段）
+        // 绑定已变更：立即失效该角色权限缓存（含存量无 TTL 哈希字段）
         sysRoleMenuService.clearRoleCache(id);
     }
 

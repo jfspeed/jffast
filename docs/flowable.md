@@ -1,12 +1,11 @@
-# 工作流引擎 Flowable 8 Base 基础版
+# 工作流引擎 Flowable 8
 
 > 模块：`jffast-starter-flowable` + `jffast-flow`
 > 引擎：Flowable 8.0.0
-> 版本：Base 基础版（2026-07-25 完成）
 
 ## 功能概述
 
-Base 版集成 Flowable 8 BPMN 2.0 工作流引擎，提供完整的流程生命周期管理：
+本仓集成 Flowable 8 BPMN 2.0 工作流引擎，提供完整的流程生命周期管理：
 
 | 能力 | 说明 |
 |------|------|
@@ -86,7 +85,7 @@ public class JfFastAssigneeResolver implements AssigneeResolver {
 - 单个用户：`taskService.setAssignee(taskId, userId)` 设置为办理人
 - 多个用户：`taskService.addCandidateUser(taskId, userId)` 添加为候选人（任务池模式，需签收后才能审批）
 
-**解析优先级**：`AssigneeTaskListener` 在任务创建时，优先读取该 UserTask 上的上述**任务级扩展属性**（流程设计器可视化面板产出的就是该形态，逐任务生效）；任务上未配置时回退读取**流程变量** `assigneeType` / `assigneeValue`（业务层在发起流程或前置任务完成时写入，兼容既有接入）。模型读取异常等场景一律安全回退，不阻塞任务创建。
+**解析优先级**：`AssigneeTaskListener` 在任务创建时，优先读取该 UserTask 上的上述**任务级扩展属性**（流程设计器可视化面板产出的就是该形态，逐任务生效）；任务上未配置时回退读取**流程变量** `assigneeType` / `assigneeValue`（业务层在发起流程或前置任务完成时写入）。模型读取异常等场景一律安全回退，不阻塞任务创建。
 
 ## 配置说明
 
@@ -98,13 +97,13 @@ jffast:
     enabled: true  # Starter 总开关
 
 flowable:
-  # 引擎 schema 校验/增量升级开关；**空库不能靠它自动建表**（Flowable 8 会把完全空库误判为
-  # 旧版本走升级路径而失败），首次部署必须先导入 sql/flowable_schema/flowable_mysql_all.sql
-  database-schema-update: true   # 保持 true：用于版本校验与后续升级
+  # 引擎 schema 版本校验开关；Flowable 8 不会在空库自动建表（空库会被误判为旧库并走升级路径而失败），
+  # 首次部署必须先导入 sql/flowable_schema/flowable_mysql_all.sql
+  database-schema-update: true   # 保持 true：用于 schema 版本校验
   history-level: audit           # 历史级别：none/activity/audit/full
   async-executor-activate: true  # 启用异步执行器（定时事件/异步任务需要）
   # 只用 process 引擎；Flowable 8 的 process starter 默认把 event-registry 也带入，
-  # 不关会与 process 引擎并发建表/升级抢 schema.version 行（实测启动即 FlowableOptimisticLockingException）
+  # 不关会与 process 引擎并发建表、抢 schema.version 行，启动报 FlowableOptimisticLockingException
   eventregistry:
     enabled: false
   process:
@@ -119,13 +118,13 @@ flowable:
 
 | 表 | 来源 | 说明 |
 |---|------|------|
-| `ACT_*` / `FLW_*` | `sql/flowable_schema/flowable_mysql_all.sql`（**首次部署必须先导入**） | Flowable 8 引擎核心表（部署/定义/实例/任务/变量/历史等 45 张）。**不要依赖 `database-schema-update` 在空库建表**：Flowable 8.0.0 会把完全空库误判为旧版本、走升级路径而失败（实测 FlowableOptimisticLockingException） |
+| `ACT_*` / `FLW_*` | `sql/flowable_schema/flowable_mysql_all.sql`（**首次部署必须先导入**） | Flowable 8 引擎核心表（部署/定义/实例/任务/变量/历史等 45 张）。`database-schema-update` 不会在空库自动建表：空库会被误判为旧库并走升级路径而失败（FlowableOptimisticLockingException），必须先导入该 SQL |
 | `wf_category` | `sql/system_sql.sql` | 流程分类表（业务扩展） |
 
-导入顺序以仓库 README「快速开始 → 2. 初始化数据库」的 SOURCE 列表为唯一权威，本文不复制一份清单（两处清单必然漂移）。与工作流相关的两点：
+初始化与启动步骤见 [docs/quickstart.md](quickstart.md)，SQL 导入清单以仓根 [README.md](../README.md)「快速开始 → 2. 初始化数据库」为准。与工作流相关的两点：
 
 - `flowable_schema/flowable_mysql_all.sql` 必须在**首次启动前**导入（引擎启动即初始化，同实例别的库带 `ACT_*` 时不会自建表）；
-- `wf_category` 建表在 `system_sql.sql`，工作流菜单与默认流程分类种子在 `system_init_data.sql`，两者都在引擎表之前导入即可。
+- `wf_category` 建表在 `system_sql.sql`，工作流菜单与默认流程分类种子在 `system_init_data.sql`；按清单顺序（`system_sql.sql` → `flowable_mysql_all.sql` → `system_init_data.sql`）导入即可。
 
 ## API 接口
 
@@ -216,8 +215,8 @@ flowable:
 └── 3006 流程设计器（C） flow:process:deploy
 ```
 
-> 该段位是踩过两次主键冲突后用实测占用定下的（原 1500/2000 段均与 `system_init_data.sql` 冲突），
-> 详见 `sql/system_init_data.sql` 工作流菜单节的文件头。新增菜单前先 `SELECT id, parent_id, name FROM sys_menu ORDER BY id` 核对占用。
+> `3000-3099` 段已在 `sql/system_init_data.sql`「工作流菜单」节登记占用；
+> 新增菜单前先执行 `SELECT id, parent_id, name FROM sys_menu ORDER BY id` 核对占用。
 
 超级管理员（`role_id=1`）通过 `@SaCheckPermission(orRole = BaseConstant.ROLE_SUPER_ADMIN)` 自动拥有所有权限，无需在 `sys_role_menu` 表配置。
 
@@ -265,14 +264,11 @@ flowable:
 - 可选填写流程变量（如指定下一节点审批人）
 - 点击「提交审批」
 
-## 后续扩展方向（不在 Base 基础版范围内）
-
-1. **加签/会签/或签** — 多人审批模式（当前只支持单人/候选人池）
-2. **流程版本对比** — 不同版本的 BPMN diff
-3. **流程监控大屏** — 实时统计待办/超时/通过率
-4. **业务表单绑定** — 流程节点关联动态表单
-5. **流程催办/委托** — 超时自动催办、长期未办委托
-
 ## 扩展方向
 
+- **加签/会签/或签** — 多人审批模式（当前只支持单人/候选人池）
+- **流程版本对比** — 不同版本的 BPMN diff
+- **流程监控大屏** — 实时统计待办/超时/通过率
+- **业务表单绑定** — 流程节点关联动态表单
+- **流程催办/委托** — 超时自动催办、长期未办委托
 - `jffast-flow` 业务模块可通过 Maven 依赖直接引入（`cn.jfspeed:jffast-flow`），也可参考其实现自行扩展

@@ -41,21 +41,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 类路径完整性测试：自动配置类所引用的类型必须在类路径上（无需 MySQL / Redis）。
  *
- * <p><b>为什么存在（2026-11-02 事故）</b><br>
- * 那天后端起不来，日志是：
+ * <p><b>为什么存在</b><br>
+ * 混版本依赖导致的典型启动报错：
  * <pre>
  * NoClassDefFoundError: com/baomidou/mybatisplus/spring/MybatisSqlSessionFactoryBean
  *   at java.lang.Class.getDeclaredMethods0(Native Method)
  *   ...
  *   Error processing condition on MybatisPlusAutoConfiguration.sqlSessionFactory
  * </pre>
- * 根因是 BOM 把 MyBatis-Plus 这一族 6 个坐标里的 3 个升到 3.5.18.1、另 3 个留在 3.5.16。
- * Maven 的 dependencyManagement <b>静默</b>覆盖传递依赖版本，于是构建期无告警、
+ * 触发条件是 BOM 把 MyBatis-Plus 这一族 6 个坐标中的 3 个升到 3.5.18.1、另 3 个留在 3.5.16。
+ * Maven 的 dependencyManagement <b>静默</b>覆盖传递依赖版本，构建期无告警、
  * 单测全绿、CI 全绿；而 3.5.17 把 {@code MybatisSqlSessionFactoryBean} 从
- * {@code extension.spring} 挪到了 {@code spring}——自动配置类是按新包名编译的，
- * 类路径上却只有旧包名的 jar。只有真正刷新 Spring 上下文时才会炸。
+ * {@code extension.spring} 挪到了 {@code spring}——自动配置类按新包名编译，
+ * 类路径上却只有原包名的 jar，只有真正刷新 Spring 上下文时才会抛错。
  *
- * <p><b>本测试把这条故障左移到构建期</b>：{@code Class.getDeclaredMethods()} 会解析
+ * <p><b>本测试把这类缺类问题左移到构建期</b>：{@code Class.getDeclaredMethods()} 会解析
  * 方法签名里的每个类型，缺类立刻抛 {@link NoClassDefFoundError}。于是「混版本导致的
  * 缺类」在 {@code mvn test} 阶段就会失败，而不是等到起服务。
  *
@@ -235,7 +235,7 @@ class ClasspathAutoConfigurationIntegrityTest {
      * 类级条件里引用的类型只要有一个<b>不在类路径上</b>，条件就不可能成立 →
      * Spring 整类跳过 → 我们也不该去反射它。
      *
-     * <p>2026-11-02 的判定就是靠这一条落地的：
+     * <p>类级条件是否可成立的判定示例：
      * <ul>
      *   <li>{@code MybatisPlusAutoConfiguration}：类级条件引用
      *       {@code SqlSessionFactory} / {@code org.mybatis.spring.SqlSessionFactoryBean} /
@@ -276,7 +276,7 @@ class ClasspathAutoConfigurationIntegrityTest {
      * 「推导 bean 类型」，而推导靠的是<b>反射这个配置类的声明方法</b>——那就等于把该类
      * 所有方法的签名（含 private 方法的形参类型）都解析一遍。
      *
-     * <p>2026-11-02 出事的就是这条路径：{@code MybatisPlusAutoConfiguration} 的
+     * <p>典型触发路径：{@code MybatisPlusAutoConfiguration} 的
      * {@code sqlSessionFactory} 上有 {@code @ConditionalOnMissingBean}，Spring 为推导类型
      * 反射该类 → 撞上 private 方法
      * {@code applyConfiguration(com.baomidou.mybatisplus.spring.MybatisSqlSessionFactoryBean)}

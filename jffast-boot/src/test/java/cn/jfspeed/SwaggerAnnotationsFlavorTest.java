@@ -25,16 +25,16 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * swagger 注解构型回归测试（无需 MySQL / Redis）。
  *
  * <p>背景：springdoc 2.x（knife4j 时代）对应非 jakarta 构型的
- * {@code io.swagger.core.v3:swagger-annotations}；升级 springdoc 3.x 后传递引入
+ * {@code io.swagger.core.v3:swagger-annotations}；springdoc 3.x 传递引入
  * {@code swagger-*-jakarta}。两种构型的注解包名完全相同
- * （{@code io.swagger.v3.oas.annotations}），一旦旧构型仍在依赖里，
- * fat jar 中按文件名排序它会先于 jakarta 版被加载——旧版缺
+ * （{@code io.swagger.v3.oas.annotations}），若依赖里同时存在非 jakarta 构型，
+ * fat jar 按文件名排序时它可能先于 jakarta 版被加载；该构型缺少
  * {@code Schema.$dynamicRef()}（2.2.30 才加入），springdoc 3 调用即
  * {@code NoSuchMethodError}，症状是 {@code /v3/api-docs} 恒 500、
  * Swagger UI 打不开接口定义。
  *
  * <p>两条断言分工：类上是否有 {@code $dynamicRef}（版本线）＋ 胜出 jar 是否为
- * jakarta 构型（构型线，旧构型在 fat jar 里必然胜出，此处提前拦截）。
+ * jakarta 构型（构型线，非 jakarta 构型在 fat jar 里按文件名排序会先加载，此处提前拦截）。
  *
  * @author jffast
  */

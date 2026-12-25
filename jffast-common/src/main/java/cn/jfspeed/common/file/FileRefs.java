@@ -44,7 +44,7 @@ public final class FileRefs {
     }
 
     /**
-     * 解析引用里的文件 ID；非本形态（历史裸 URL、空值）返回 {@code null}。
+     * 解析引用里的文件 ID；非本形态（存量裸 URL、空值）返回 {@code null}。
      */
     public static Long parseId(String ref) {
         if (StrUtil.isBlank(ref) || !ref.startsWith(PREFIX)) {
@@ -72,7 +72,7 @@ public final class FileRefs {
      * <p>前端可能把带签名的直显地址回传（出参里 {@code image}/{@code avatar} 就是它），
      * 直接落库会存下一条会过期的签名 URL；这里统一还原成 {@code file:{id}}。
      *
-     * <p>归一不了的值（历史裸路径 {@code /upload/...} 等）原样返回——由迁移脚本统一处理，
+     * <p>归一不了的值（存量裸路径 {@code /upload/...} 等）原样返回——由迁移脚本统一处理，
      * 这里不做「猜测式」改写，避免把无关字符串改坏。
      */
     public static String toStableRef(String value) {

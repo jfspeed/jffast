@@ -19,7 +19,7 @@
 #   bash deploy/init.sh --force              # 全部重新生成（旧文件备份 .env.bak.<时间戳>）
 #   ENV_FILE=/tmp/x bash deploy/init.sh      # 写到别处（自检/CI 用，不动 deploy/.env）
 #
-# 想自己定口令就别让它随机 —— 先 export，脚本沿用不再覆盖：
+# 想自己定口令就别让它随机 —— 先 export，脚本沿用、不覆盖：
 #   MYSQL_PASSWORD='xxx' REDIS_PASSWORD='yyy' JFFAST_INIT_PASSWORD='zzz' JFFAST_FILE_SIGN_SECRET='sss' bash deploy/init.sh
 # 端口要改同理：BACKEND_HOST_PORT=80 bash deploy/init.sh（写进 .env，之后可手改）
 #
@@ -105,7 +105,7 @@ elif [ "$force" = "1" ]; then
   tr -d '\r' < "$example_file" > "$env_file"
   action="已重新生成（旧文件备份到 $(basename "$backup")）"
 else
-  # 已存在的也顺手清一次 \r（可能是旧版脚本或手编带入的）
+  # 已存在的也顺手清一次 \r（Windows 检出或手编带入的 CRLF）
   tr -d '\r' < "$env_file" > "$env_file.tmp" && mv "$env_file.tmp" "$env_file"
   action="已存在，只补缺失项（要全部重来加 --force）"
 fi
@@ -220,7 +220,7 @@ my_host_port="$(get_kv MYSQL_HOST_PORT)"; [ -n "$my_host_port" ] || my_host_port
 rd_host_port="$(get_kv REDIS_HOST_PORT)"; [ -n "$rd_host_port" ] || rd_host_port=6379
 db_name="$(get_kv MYSQL_DB)"
 # 容器名在 compose 里写成 ${CONTAINER_NAME_PREFIX:-jffast-}<svc>；从 YAML 直接抠字面量只会拿到
-# 未展开的 ${...} 表达式，所以这里按同一规则用 .env 的前缀算（缺省 jffast- ⇒ 旧名不变）
+# 未展开的 ${...} 表达式，所以这里按同一规则用 .env 的前缀算（缺省 jffast-）
 cn_prefix="$(get_kv CONTAINER_NAME_PREFIX)"; [ -n "$cn_prefix" ] || cn_prefix="jffast-"
 mysql_cn="${cn_prefix}mysql"
 project="$(awk '$1=="name:"{v=$2; sub(/\r$/,"",v); print v; exit}' "$compose_file")"

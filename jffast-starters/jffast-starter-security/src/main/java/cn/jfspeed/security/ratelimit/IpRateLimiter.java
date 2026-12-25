@@ -38,8 +38,8 @@ import java.util.Map;
  * 两者叠加而非互相替代。
  * <p>
  * 为什么按「场景」而不是按「一个类一个场景」：阈值/文案/开关各不相同，但
- * 「按 IP 分桶 + 窗口计数」的逻辑完全一致；复制两份实现只会让两边行为悄悄漂移
- * （例如一边修了 fail-closed、另一边忘了）。新增场景只需在 {@link SecurityProperties}
+ * 「按 IP 分桶 + 窗口计数」的逻辑完全一致；复制多份实现会让各场景行为悄悄漂移
+ * （例如 fail-closed 策略在某一份实现中缺失）。新增场景只需在 {@link SecurityProperties}
  * 加一个配置块并在此登记，控制层用 {@link #SCENE_LOGIN} 这类常量调用，编译期即可发现拼错。
  * <p>
  * <b>失效策略</b>：Redis 不可用时<b>拒绝</b>（fail-closed）。这些场景本身已依赖 Redis

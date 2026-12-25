@@ -44,13 +44,13 @@ import cn.jfspeed.system.security.LoginDataSourceImpl;
 /**
  * 登录后菜单 ID 回写必须带 TTL（{@code jffast:getAllMenuIdList:} 哈希）。
  * <p>
- * 权威绑定在 sys_role_menu，Redis 里那个字段只是加速副本。曾经用不带 TTL 的
- * {@code hset(key, field, value)} 回写：只要有一条路径漏删（进程被 kill -9、
- * 直接改库、升级前的旧键），旧菜单 ID 就永久命中，菜单权限收紧在鉴权上永远不生效，
- * 且没有任何自愈时间。带 TTL 后漏删最坏只影响一个周期。
+ * 权威绑定在 sys_role_menu，Redis 里那个字段只是加速副本。回写必须使用带 TTL 的
+ * {@code hset(key, field, value)}：只要有一条路径漏删（进程被 kill -9、
+ * 直接改库、升级前遗留的缓存键），菜单 ID 就会永久命中，权限收紧在鉴权上不生效，
+ * 且没有自愈时间；带 TTL 后漏删最坏只影响一个周期。
  * <p>
  * 断言按"必须走带 TTL 的重载"和"绝不走无 TTL 重载"成对写：只断前者时，
- * 实现改成两个重载都调一次也能过。
+ * 即使两个重载都被调用也能通过。
  *
  * @author jffast
  */

@@ -40,13 +40,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 /**
- * 定时任务对账的回归测试：改了**调用目标 / 失火策略**也必须重建触发器。
+ * 定时任务对账契约测试：改了**调用目标 / 失火策略**也必须重建触发器。
  *
- * <p>历史缺陷：{@code JobScheduler.sync()} 的重建条件只比较 cron、执行类、首轮三个信号，
- * 而 {@code invokeTarget}（真正被调用的 bean.method）与 {@code misfirePolicy}
- * 分别只存在于 JobDataMap 与触发器里。于是"在任务页改了执行目标"若没同时改 cron，
- * 触发器不会被重建 → 任务仍按**旧目标**执行，且「立即执行」也跑旧目标，
- * 直到服务重启（首轮强制重建）才恢复。现象是"改了没反应"。
+ * <p>{@code JobScheduler.sync()} 的重建条件除 cron、执行类、首轮三个信号外，
+ * 还必须比较 {@code invokeTarget}（真正被调用的 bean.method）与 {@code misfirePolicy}
+ * （分别保存在 JobDataMap 与触发器里）。只改执行目标而不改 cron 时若不重建触发器，
+ * 任务仍按**旧目标**执行，且「立即执行」也跑旧目标，直到首轮强制重建才恢复，
+ * 表现为"改了没反应"。
  *
  * @author jffast
  */
@@ -105,7 +105,7 @@ class JobSchedulerSyncRebuildTest {
         when(quartzManager.getMisfirePolicy(JOB_NAME, JOB_GROUP)).thenReturn("3");
 
         JobScheduler scheduler = newScheduler();
-        // 第一轮：首轮强制重建（与本缺陷无关），先跑掉，让 firstSyncDone 置位
+        // 第一轮：首轮强制重建，先跑掉，让 firstSyncDone 置位
         scheduler.sync();
         org.mockito.Mockito.clearInvocations(quartzManager);
 

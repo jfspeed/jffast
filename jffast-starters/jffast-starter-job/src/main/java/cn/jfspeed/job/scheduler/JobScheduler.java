@@ -249,8 +249,8 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * 与数据库对账：把"本服务该跑且已启用"的任务排进本进程 Quartz，
      * 把"不该本服务跑 / 已暂停 / 已删除"的触发器清掉。可反复调用（幂等）。
      *
-     * <p>⚠️ 对账是**双向**的（2026-09-24 整改）：除了遍历数据库行做增改，还会做一次
-     * <b>反向差集清理</b> —— 本进程里存在、而数据库已不再要求它跑的触发器一律删除。
+     * <p>⚠️ 对账是**双向**的：除了遍历数据库行做增改，还会做一次
+     * <b>反向差集清理</b> —— 本进程里存在、而数据库中已无对应任务的触发器一律删除。
      * 否则"任务改名 / 改组 / 被删除 / 被手工改库"后，旧 JobKey 的触发器会**按老 cron 继续幽灵执行**。
      */
     public synchronized void sync() {
@@ -278,8 +278,8 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
         for (JobRecord row : rows) {
             try {
                 // 不归本服务 **或已暂停** 的，都要确保本进程里没有它的触发器。
-                // ⚠️ 2026-09-23 现场验证抓到过漏判 status 的 bug：只判归属不判启用，
-                //    结果 paused 的任务照样被排进 Quartz（表现：启动日志"新建/改动 2 条"而两条都是暂停的）。
+                // ⚠️ 归属与启用状态必须同时判断：只判归属不判启用，暂停的任务照样会被排进 Quartz
+                //    （表现：启动日志"新建/改动 N 条"，其中包含本应暂停的任务）。
                 if (!canRunHere(row) || !row.isEnabled()) {
                     if (removeOwnTrigger(row)) {
                         removed++;
@@ -309,8 +309,8 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
                 desired.add(JobKey.jobKey(row.getJobName(), row.getJobGroup()));
                 String currentCron = quartzManager.getCronExpression(row.getJobName(), row.getJobGroup());
                 // 首轮（进程刚启动）**强制重建**：misfire 策略、执行类这些"只在创建时生效"的东西
-                // 必须重新写进触发器 —— JDBC jobstore 里历史触发器的策略无法就地比较/修改，
-                // 不重建就会出现"改了 misfire_policy 却仍按旧策略跑"（2026-09-23 单体实测）。
+                // 必须重新写进触发器 —— JDBC jobstore 里已持久化触发器的策略无法就地比较/修改，
+                // 不重建就会出现"改了 misfire_policy 却仍按旧策略跑"。
                 Class<? extends Job> jobClass = jobClassOf(row);
                 String currentClass = quartzManager.getJobClassName(row.getJobName(), row.getJobGroup());
                 boolean classChanged = currentClass != null && !currentClass.equals(jobClass.getName());
@@ -323,7 +323,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
                 boolean misfireChanged = !Objects.equals(
                         effectiveMisfirePolicy(quartzManager.getMisfirePolicy(row.getJobName(), row.getJobGroup())),
                         effectiveMisfirePolicy(row.getMisfirePolicy()));
-                // 租户归属同样只写在 JobDataMap 里：任务从"平台级"改成"某租户"（或反向）而不改 cron 时，
+                // 租户归属同样只写在 JobDataMap 里：任务的租户归属从"平台级"调整为"某租户"（或反向）而不改 cron 时，
                 // 不重建就会继续按旧归属执行 —— 要么继续全量，要么串到上一个租户。
                 boolean tenantChanged = !Objects.equals(
                         row.getTenantId(),
@@ -338,7 +338,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
                 log.error("【定时任务】同步任务失败: {}", row.getJobName(), e);
             }
         }
-        // 反向对账：清掉"数据库已不再需要"的孤儿触发器（改名 / 改组 / 删除 / 转归属 / 手工改库）
+        // 反向对账：清掉数据库中已无对应任务的孤儿触发器（改名 / 改组 / 删除 / 转归属 / 手工改库）
         removed += orphanCleanup(desired, rows);
         firstSyncDone = true;
         if (scheduled > 0 || removed > 0) {
@@ -361,7 +361,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * <p>⚠️ 清理范围必须限在"数据库里查无此行"的键上：{@code listJobKeys()} 走的是
      * {@code GroupMatcher.anyJobGroup()}，共享同一套 QRTZ_ 表的多服务部署里它返回的是**所有服务**的任务。
      * 只跟本服务的 desired 比差集时，A 服务一轮对账就能把 B 服务刚排好的触发器当孤儿删掉，
-     * 而且删除落在共享表上，B 重启也找不回来。现在凡是任务表仍有对应行的键一律放行，交给归属它的服务管。
+     * 而且删除落在共享表上，B 重启也找不回来。任务表仍有对应行的键一律放行，交给归属它的服务管。
      *
      * @param desired 本进程当前**应当**存在的任务标识集合
      * @param rows    任务表全量行，用于判断某个 JobKey 是否仍被任何服务需要
@@ -410,10 +410,10 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      *
      * <p>⚠️ <b>只认领自己跑得动的任务</b>（调用目标的 Bean 在本进程的 classpath 里）：
      * 认领一个跑不动的任务，会把真正跑得动的那个服务挡在门外 ⇒ 任务永远没人执行
-     * （这正是 cloud 的 system 服务去执行 demo 任务、结果 "NoSuchBeanDefinitionException" 的那类问题）。
+     * （调用目标 Bean 不在本进程时，反射调用会抛 {@code NoSuchBeanDefinitionException}）。
      *
-     * <p>而"本服务跑不动、别的服务也跑不动"的行**照旧由默认调度者按原口径执行**
-     * （{@code canRunHere} 的既有契约）—— 不能因为跑不动就悄悄不排期，
+     * <p>而"本服务跑不动、别的服务也跑不动"的行仍由默认调度者按原口径执行
+     * （{@code canRunHere} 的当前契约）—— 不能因为跑不动就悄悄不排期，
      * 否则任务会**静默地永远不执行**，比报错更难查。
      *
      * @return true = 本服务排它（认领成功 / 已有归属归本服务 / 按原口径由默认调度者执行）；
@@ -430,7 +430,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
         }
         if (!JobInvokeUtil.isBeanPresent(row.getInvokeTarget())) {
             // 本服务跑不动它（Bean 不在本进程 classpath）⇒ **不认领**，留给跑得动的那个服务。
-            // 但仍按原口径排期（老行为不变）：否则无人认领时任务会静默地永远不执行。
+            // 但仍按默认调度者口径排期：否则无人认领时任务会静默地永远不执行。
             log.debug("【定时任务】无归属任务 {} 的调用目标不在本进程，不认领（仍按默认调度者口径排期）",
                     row.getJobName());
             return true;
@@ -460,7 +460,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * 清掉**本服务自己**的触发器（存在才清）。
      *
      * <p>归属戳写着别的服务时**不删**：共享同一套 QRTZ_ 表时，删除动作落在共享表上，
-     * 就是打断兄弟服务（对方页面里任务还在、却不再执行）。
+     * 就是打断兄弟服务（对方页面仍显示任务，实际却不执行）。
      *
      * @return true = 确实删掉了一个触发器
      */
@@ -486,7 +486,7 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * 归属判定 —— **只有归属本服务的任务才在本服务执行**。
      * <ul>
      *   <li>`service_name` 非空：必须等于本服务名；</li>
-     *   <li>`service_name` 为空（老数据 / 页面手工新建）：由 `jffast.job.scheduler.default-scope=true`
+     *   <li>`service_name` 为空（存量数据 / 页面手工新建）：由 `jffast.job.scheduler.default-scope=true`
      *       的"默认调度者"执行（单体即唯一进程；多服务部署时通常是系统服务）。</li>
      * </ul>
      */
@@ -559,7 +559,8 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      *   <li>`concurrent = 1`（允许并发）⇒ {@link DefaultQuartzJob}；</li>
      *   <li>其它（交付默认 0）⇒ {@link DisallowConcurrentQuartzJob}（带 {@code @DisallowConcurrentExecution}）。</li>
      * </ul>
-     * 改造前这个字段是**死配置**（只被塞进 JobDataMap、没人读）；`sync()` 会在类不一致时重建触发器。
+     * `concurrent` 必须真正参与执行类选择（只塞进 JobDataMap、没有读取方时是死配置）；
+     * `sync()` 会在执行类不一致时重建触发器。
      */
     private Class<? extends Job> jobClassOf(JobRecord row) {
         return (row.getConcurrent() != null && row.getConcurrent() == 1)
@@ -589,10 +590,10 @@ public class JobScheduler implements CommandLineRunner, DisposableBean {
      * <p>读的是建 trigger 时写下的归属戳（{@link #OWNER_KEY}）。
      * <ul>
      *   <li>戳写着别的服务 ⇒ **不是我的**，删除动作不能碰它（共享 QRTZ_ 表时碰了就是打断对方）；</li>
-     *   <li>戳是自己 / 没有戳 ⇒ 视为自己的（没有戳的是升级前建的老 trigger，行为与从前一致）。</li>
+     *   <li>戳是自己 / 没有戳 ⇒ 视为自己的（无归属戳的存量 trigger 按本服务所有处理）。</li>
      * </ul>
      * 读失败时按"自己的"处理并告警：读取失败属于 Quartz 侧异常，此时整条调度链大概率已经不正常，
-     * 保持旧行为比改变删除语义更可控。
+     * 保持当前删除判定比改变删除语义更可控。
      */
     private boolean ownedByOtherService(String jobName, String jobGroup) {
         try {

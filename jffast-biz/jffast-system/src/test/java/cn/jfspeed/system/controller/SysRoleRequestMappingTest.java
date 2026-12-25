@@ -29,11 +29,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 /**
- * 防回归：SysRoleRequest → SysRole 的字段搬运契约。
+ * 契约：SysRoleRequest → SysRole 的字段搬运必须保留 menuIds/deptIds。
  *
- * 历史缺陷（2026-10 实测暴露）：SysRole.menuIds/deptIds 原以 transient 声明（为让
- * MyBatis-Plus 不映射为表列），而 Hutool BeanUtil.copyProperties 会跳过 transient 字段，
- * 于是角色创建/编辑时 menuIds 恒为 null → sys_role_menu 无绑定 → 非超管用户全 403。
+ * SysRole.menuIds/deptIds 必须参与 Jackson 序列化与 BeanUtil 拷贝，不得加 transient；
+ * 它们只需以 {@code @TableField(exist = false)} 排除出表列。若声明为 transient，
+ * Hutool BeanUtil.copyProperties 会跳过该字段，角色创建/编辑时 menuIds 恒为 null、
+ * sys_role_menu 无绑定，非超管用户全部 403。
  *
  * @author jffast
  */

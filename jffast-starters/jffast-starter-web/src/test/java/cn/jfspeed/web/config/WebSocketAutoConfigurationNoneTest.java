@@ -28,9 +28,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * WebSocket NONE 环境回归测试。
  *
- * <p>根因：{@code serverEndpointExporter} 曾无条件创建，{@code @SpringBootTest(webEnvironment = NONE)}
- * 下因缺 {@code ServerContainer} 导致整个上下文启动失败。本测试锁定修复：
- * NONE（ApplicationContextRunner 本身即非 Web 环境）下 service/interceptor 仍可注入，exporter 不建。
+ * <p>契约：{@code serverEndpointExporter} 必须按 Web 环境条件创建；在
+ * {@code @SpringBootTest(webEnvironment = NONE)} 下缺少 {@code ServerContainer}，
+ * 无条件创建会导致整个上下文启动失败。NONE（ApplicationContextRunner 本身即非 Web 环境）下
+ * service/interceptor 仍可注入，exporter 不建。
  *
  * @author jffast
  */

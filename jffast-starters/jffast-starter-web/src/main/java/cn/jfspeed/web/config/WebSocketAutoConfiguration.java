@@ -73,7 +73,7 @@ public class WebSocketAutoConfiguration implements WebSocketConfigurer {
     public void registerWebSocketHandlers(WebSocketHandlerRegistry registry) {
         // 空 origins（= 同源白名单为空）并不等于「放行所有」：注册器无论如何都会装上
         // OriginHandshakeInterceptor，它在「非同源」时才去看这张名单，名单为空 ⇒ 跨源一律 403。
-        // 这正是要的默认语义 —— 此前把空串映射成 "*"，等于默认向任意站点开放握手。
+        // 这正是要的默认语义 —— 空串不得映射成 "*"，否则等于默认向任意站点开放握手。
         String[] allowedOrigins = parseAllowedOrigins(properties.getAllowedOrigins());
 
         registry.addHandler(webSocketService(), properties.getPath())

@@ -29,8 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * 任务执行日志的租户归属契约测试。
  *
- * <p>背景：`sys_job_log` 建了 `tenant_id` 列，但旧实现写日志时不带该列 ⇒ 租户任务的执行记录落 NULL；
- * 读侧（MyBatis 租户拦截器）会追加 `tenant_id = <本租户>`，于是租户在自己的任务日志页看不到自己任务的日志。
+ * <p>`sys_job_log.tenant_id` 必须随日志写入：不带该列时租户任务的执行记录落 NULL，
+ * 读侧（MyBatis 租户拦截器）追加 `tenant_id = <本租户>` 后，租户在自己的任务日志页看不到自己任务的日志。
  * 这里钉住两条：<b>租户任务写任务租户</b>、<b>平台级任务写 NULL（不是 0）</b>。
  *
  * @author jffast

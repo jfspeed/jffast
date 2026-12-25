@@ -31,11 +31,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>钉住一条不变量：<b>只有 roleKey = "super_admin" 或内置超管角色 ID（1L）才是超管</b>。
  *
- * <p>背景：{@code LoginUtil.isSuperAdmin()} 曾误用 {@code BaseConstant.SUPER_ADMIN}（值 "admin"，
- * 那是**超管用户名**常量）。而 {@code BaseConstant.ROLE_ADMIN}（同样是 "admin"）是**部门级
- * 管理员**角色的 roleKey —— 两个常量字面量相同，于是持有 roleKey="admin" 角色的普通用户会被
- * 判成超管，跳过请假单归属校验、异步任务归属过滤、角色写入校验（{@code validateRoleWrite}
- * 的 superAdmin 早退）等授权/归属短路开关。本测试确保该回归不会再次发生。
+ * <p>不变量背景：{@code BaseConstant.SUPER_ADMIN}（值 "admin"）是**超管用户名**常量，
+ * 不是角色标识；{@code BaseConstant.ROLE_ADMIN}（同样是 "admin"）是**部门级管理员**
+ * 角色的 roleKey。两个常量字面量相同，持有 roleKey="admin" 角色的普通用户一旦被误判为超管，
+ * 就会跳过请假单归属校验、异步任务归属过滤、角色写入校验（{@code validateRoleWrite}
+ * 的 superAdmin 早退）等授权/归属短路开关。本测试钉住该判定语义。
  *
  * @author jffast
  */

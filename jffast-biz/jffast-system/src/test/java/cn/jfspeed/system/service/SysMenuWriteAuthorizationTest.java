@@ -30,9 +30,9 @@ import cn.jfspeed.system.entity.SysMenu;
  * 菜单写侧授权：防止「持 system:menu:update 的低权管理员改写自己角色已绑定菜单的 perms，
  * 重新登录后获得任意权限码」这条提权链。
  *
- * <p>复现条件（线上实测）：操作者角色绑定了菜单 1303，其 perms 为 system:menu:update；
- * 操作者本身不含 system:config:update。把 1303 的 perms 改成 system:config:update 后重登，
- * 即可调用 /sys/config/update。因此这里钉住：非超管改 perms 时，新权限码必须已在操作者
+ * <p>提权路径：操作者角色绑定菜单 1303（perms 为 system:menu:update），本身不含
+ * system:config:update；若将 1303 的 perms 置为 system:config:update 后重新登录，
+ * 即可调用 /sys/config/update。因此非超管改 perms 时，新权限码必须已在操作者
  * 自己的权限集合内。</p>
  *
  * @author jffast

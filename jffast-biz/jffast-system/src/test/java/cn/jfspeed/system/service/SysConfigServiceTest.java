@@ -144,8 +144,8 @@ class SysConfigServiceTest {
     }
 
     /**
-     * 回归：配置缓存键曾只有 configKey，A 读到 B 的配置（实测 B-TENANT-SECRET）。
-     * 修复后键为 {@code <tenantScope>:<configKey>}，且写后只失效本租户桶。
+     * 契约：配置缓存键必须带租户作用域（{@code <tenantScope>:<configKey>}），
+     * 且写后只失效本租户桶；否则不同租户会读到同一份配置（如 B-TENANT-SECRET）。
      */
     @Nested
     @DisplayName("租户缓存隔离")
@@ -213,9 +213,9 @@ class SysConfigServiceTest {
     }
 
     /**
-     * 回归（2026-11-09）：上一版只把 tenantId 拼进缓存键，SQL 仍无租户条件，
-     * 云版探针第 23 例「管理员跨租户读配置」依旧 {@code leak=True}。
-     * Base 没有 {@code TenantLineInnerInterceptor}，所以每条查询都必须<b>自己</b>带条件。
+     * 契约：把 tenantId 拼进缓存键不能替代 SQL 租户过滤；Base 没有
+     * {@code TenantLineInnerInterceptor}，每条查询都必须<b>自己</b>带租户条件，
+     * 否则管理员可跨租户读到配置。
      */
     @Nested
     @DisplayName("SQL 租户过滤（基座无拦截器，必须显式带条件）")

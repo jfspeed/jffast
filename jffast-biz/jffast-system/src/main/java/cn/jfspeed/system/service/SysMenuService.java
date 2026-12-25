@@ -266,9 +266,9 @@ public class SysMenuService extends BaseService<SysMenuMapper, SysMenu>{
 
     /**
      * 角色-菜单绑定变更后失效该角色的权限/菜单缓存。
-     * <p>不再写入无 TTL 的 {@code CACHE_ROLE_PERM_LIST} 哈希：旧实现先读 1h 缓存
-     * 再写入永不失效的哈希，绑定变了权限也永远停在旧值。读取端统一走带 TTL
-     * 的 {@code jffast:role:perms:{roleId}}。</p>
+     * <p>权限读取统一使用带 TTL 的 {@code jffast:role:perms:{roleId}}，
+     * 不写入无 TTL 的 {@code CACHE_ROLE_PERM_LIST} 哈希；否则绑定变更后，
+     * 权限可能长期停留在旧值。</p>
      */
     public void updateRolePerm(Long roleId){
         sysRoleMenuService.clearRoleCache(roleId);

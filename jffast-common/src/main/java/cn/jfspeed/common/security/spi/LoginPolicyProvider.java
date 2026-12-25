@@ -25,7 +25,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * 无需改动 Base 登录代码。
  * <p>
  * <b>调用约定</b>：Base 侧通过 {@code ObjectProvider#getIfAvailable()} 可选获取实现，
- * 未提供实现（Base 单独运行）时全部回调为空实现，行为与改造前一致。
+ * 未提供实现（Base 单独运行）时全部回调为空实现，登录流程保持 Base 默认行为。
  * <p>
  * <b>异常约定</b>：需要拦截登录/改密时抛
  * {@link cn.jfspeed.common.core.exception.BusinessException}，

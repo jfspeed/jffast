@@ -38,7 +38,7 @@ import org.yaml.snakeyaml.Yaml;
 /**
  * 配置契约：社交账号绑定的端点按「是否需要登录态」分成两组，不能混。
  *
- * <p>分组依据 2026-10-27 的链路改造：第三方平台按 {@code redirect-uri} 回跳到的是**前端中转页**
+ * <p>分组依据当前回调链路：第三方平台按 {@code redirect-uri} 回跳到的是**前端中转页**
  * （{@code /social/callback}），授权码只能在中转页里取出，真正兑换授权码的是**发起绑定的那个
  * 已登录窗口**调后端 {@code GET /social/callback}。于是：
  *

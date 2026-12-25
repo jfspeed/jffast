@@ -45,8 +45,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * <p><b>租户隔离由本类自己负责，基座不兜底。</b> Base 不注册
  * {@code TenantLineInnerInterceptor}，查询不会被自动追加 {@code tenant_id} 条件；
  * 因此这里的每一条读写都必须显式带上租户约束（见 {@link #applyTenantScope}），
- * 不能假设「SQL 层已经过滤」——这正是本类上一版只改缓存键、探针仍报
- * {@code 管理员跨租户读配置 leak=True} 的原因。</p>
+ * 不能假设「SQL 层已经过滤」；若只在缓存键中加入租户维度而回源 SQL 未过滤，
+ * 仍会出现跨租户读取配置。</p>
  *
  * @author jffast
  */
@@ -56,7 +56,7 @@ public class SysConfigService extends BaseService<SysConfigMapper, SysConfig> {
 
     /**
      * 平台配置行的租户取值：{@code tenant_id} 为 {@code NULL} 或平台占位 {@code 0}。
-     * 见于种子数据（{@code sys_config.tenant_id=0}）与历史行（{@code NULL}）。
+     * 见于种子数据（{@code sys_config.tenant_id=0}）与存量行（{@code NULL}）。
      */
     private static final Long PLATFORM_TENANT_ID = 0L;
 
@@ -70,7 +70,7 @@ public class SysConfigService extends BaseService<SysConfigMapper, SysConfig> {
      *
      * <p><b>租户维度必须进键</b>：缓存键若只有 configKey，先被读到的那家配置会被所有租户复用。
      * 键只解决「不同租户不共用同一格」，<b>不产生数据过滤</b>——回源 SQL 必须另按租户约束，
-     * 否则桶里装进去的仍是全租户并集（字典当初的「假隔离」就是这么来的）。
+     * 否则桶里会装入全租户并集，形成跨租户数据串用。
      */
     private static final Map<String, String> CONFIG_CACHE = new ConcurrentHashMap<>();
 
@@ -90,7 +90,7 @@ public class SysConfigService extends BaseService<SysConfigMapper, SysConfig> {
      * 初始化：<b>不做全量预热</b>。
      *
      * <p>启动期没有登录态、也没有请求级租户上下文，此时查询只能落平台视角，
-     * 把多租户的行塞进同一个桶正是串租户的根源。改为首次读取时按租户懒加载：
+     * 把多租户的行塞进同一个桶会造成串租户。首次读取时按租户懒加载：
      * {@link #getConfigValue} 未命中会走数据库，此时 SQL 已由本类显式按租户过滤，
      * 落桶口径与读取方一致。
      */

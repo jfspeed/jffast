@@ -67,18 +67,17 @@ public class SaTokenConfig implements WebMvcConfigurer {
     // /ws/**：WebSocket 握手路径（jffast.web.websocket.path，握手自带 token 校验）；
     // /error：Spring 错误页分发。
     //
-    // ⚠️ /upload/** **不再**匿名，且静态映射已整个删除：此前上传文件没有权限模型，
-    // 拿到路径就能读（审计实测匿名 200）。现在文件读取统一收口到
+    // ⚠️ /upload/** 不加入匿名白名单，也不提供静态映射：上传文件必须有明确的权限模型，
+    // 仅凭路径不能读取。文件读取统一收口到
     // /sys/file/download/{id}（登录 + 归属校验）与 /sys/file/view/{id}?ticket=...（短期签名），
-    // 两条通道都带归属 / 租户校验，凭路径直读的入口不复存在。
+    // 两条通道都带归属 / 租户校验，不存在凭路径直读的入口。
     // 影响面：<img src> 这类无法携带 Authorization 头的场景改用短期签名 URL 换发；
-    // 跨域直链、邮件 / 第三方嵌入需显式签发，不再有凭路径即可读的入口。
+    // 跨域直链、邮件 / 第三方嵌入需显式签发，不存在凭路径即可读的入口。
     //
     // ✅ /sys/file/view/**：文件签名直显端点，**凭签名而非凭登录态**放行。
     // 该端点自带 HMAC 验签 + 过期校验 + 租户比对，签名即凭据；
-    // 正是为了让 <img src> 这类无法携带 Authorization 头的场景能安全直显，
-    // 才把「登录态」换成「短期签名」。同时静态映射 /upload/** 已删除，
-    // 直显路径只剩这一条有校验的入口。
+    // <img src> 这类无法携带 Authorization 头的场景通过短期签名 URL 安全直显。
+    // /upload/** 无静态映射，文件直显只有这一条带校验的入口。
     private static final List<String> AUTH_WHITELIST = Arrays.asList(
             "/error", "/ws/**", "/sys/file/view/**"
     );
@@ -87,8 +86,8 @@ public class SaTokenConfig implements WebMvcConfigurer {
      * 接口文档路径：仅在 {@code jffast.swagger.enabled=true}（默认）时加入免登录白名单。
      * <p>
      * Spring Boot 4 起文档 UI 为 springdoc 原生（{@code /swagger-ui.html} → {@code /swagger-ui/**}）；
-     * {@code /doc.html} 为历史 Knife4j 入口，当前 404 但保留在白名单中，
-     * 以便将来官方适配后回切时无需再动此处。
+     * {@code /doc.html} 是 Knife4j 入口占位，当前无对应静态资源（访问返回 404），但保留在白名单中，
+     * 官方适配 Boot 4 后可直接恢复，无需再调整白名单。
      */
     private static final List<String> SWAGGER_WHITELIST = Arrays.asList(
             "/swagger-ui.html", "/swagger-ui/**",

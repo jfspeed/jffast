@@ -89,7 +89,8 @@ public class WfHistoryController {
             initiatorUserId = flowAccessService.currentUserId();
         }
         long total = flowService.countHistoricProcessInstances(processKey, initiatorUserId);
-        // 这里原先返回的是引擎内部结构（revision / originalPersistentState），必须映射为 VO
+        // 必须映射为 VO：Flowable 历史实体带 revision / originalPersistentState 等引擎内部结构，
+        // 直接交给 Jackson 会暴露内部字段，前端要的扁平字段反而取不到
         List<WfHistoricProcessInstanceVO> list = flowService.listHistoricProcessInstances(processKey, initiatorUserId,
                         (pageNo - 1) * pageSize, pageSize)
                 .stream().map(WfHistoricProcessInstanceVO::from).toList();

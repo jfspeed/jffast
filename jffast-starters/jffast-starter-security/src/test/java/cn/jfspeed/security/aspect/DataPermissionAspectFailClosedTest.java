@@ -43,7 +43,7 @@ import cn.jfspeed.security.annotation.DataPermission;
 
 /**
  * 数据权限切面的三态语义：有登录态按注解计算；无登录态但有「已解析」标记时沿用提交线程
- * 的判定；两者都没有则一律拒绝（{@code 1 = 0}），不再退回全量。
+ * 的判定；两者都没有则一律拒绝（{@code 1 = 0}），不退回全量。
  *
  * @author jffast
  */

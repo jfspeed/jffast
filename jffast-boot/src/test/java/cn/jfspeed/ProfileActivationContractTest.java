@@ -40,9 +40,10 @@ import org.yaml.snakeyaml.Yaml;
  * {@code spring.profiles.include / active}——Spring Boot 2.4+ 对 profile 专属文档里的这两个键直接判非法
  * （InvalidConfigDataPropertyException），组内展开统一用非专属文档里的 {@code spring.profiles.group}。
  *
- * <p>本契约此前只靠人工验证：README 把 demo 档当头条能力宣传，而 {@code application-demo.yml} 里写了
- * {@code spring.profiles.include: dev}，实测 {@code --spring.profiles.active=demo} 与 {@code demo,dev}
- * 两种传法都启动失败。门禁只起 dev，所以看不见——故把它压成断言。
+ * <p>README 把 demo 档作为主要能力宣传；{@code application-demo.yml} 若写
+ * {@code spring.profiles.include: dev}，在 Spring Boot 2.4+ 下直接非法，
+ * {@code --spring.profiles.active=demo} 与 {@code demo,dev} 两种传法都会启动失败。
+ * 门禁只起 dev 时覆盖不到，故把它压成断言。
  *
  * <p>断言走 YAML 结构而非文本正则：{@code management.endpoints.web.exposure.include} 也是 {@code include:}，
  * 正则门禁会把合法配置判成违规。

@@ -159,7 +159,7 @@ public class SysLoginController {
         user.setSalt(null);
         Map<String, Object> map = new HashMap<>();
         map.put("token",token);
-        // 出参走 VO 白名单：password / salt / dataScope 等内部字段不再随响应外泄
+        // 出参走 VO 白名单：password / salt / dataScope 等内部字段不得随响应外泄
         map.put("user", signedUserVO(user));
 
         // 密码过期检查：pwdCycle > 0 时启用，单位天
@@ -224,7 +224,7 @@ public class SysLoginController {
     @PostMapping("/login")
     @Operation(summary = "用户名密码登录")
     @Parameter(name = "loginDTO", description = "登录用户对象")
-    // 登录是全站最该限流的接口，此前恰好是唯一没有限流的敏感接口。
+    // 登录是全站最需要限流的敏感接口。
     // 失败锁定本身已有防护，但缺少频率限制时仍可被低成本暴破并放大 Redis 写入。
     @RateLimit(value = "strictApi")
     public R login(@RequestBody @Validated SysLoginRequest loginDTO, HttpServletRequest request){
@@ -265,7 +265,7 @@ public class SysLoginController {
                     }
                     RedisUtil.del(CACHE_SLIDER_PASSED + captchaId);
                 } else {
-                    // 图片码兜底通道：保留原有 Hutool 校验逻辑
+                    // 图片码兜底通道：使用 Hutool 校验逻辑
                     String cachedCode = RedisUtil.get(BaseConstant.CACHE_VER_CODE + key);
                     if (cachedCode == null) {
                         return R.error(SystemErrorCode.CAPTCHA_EXPIRED.getCode(), SystemErrorCode.CAPTCHA_EXPIRED.getMsg());
@@ -363,8 +363,8 @@ public class SysLoginController {
      * 不套项目 {@code R}（字段名 message/msg 不同，会让 SDK 解析失败）。
      */
     // SDK requestCaptchaData() 固定用 POST（Content-Type: application/json，body {}），
-    // 早期这里误写 @GetMapping，导致全局异常处理器回「请求方式不支持」，SDK 弹窗直接报错。
-    // 同时保留 GET 便于联调/探活。
+    // 必须同时支持 POST；仅声明 GET 会使全局异常处理器返回「请求方式不支持」，SDK 弹窗直接报错。
+    // GET 用于联调/探活。
     @RequestMapping(value = "/slider/gen", method = {RequestMethod.GET, RequestMethod.POST})
     @Operation(summary = "生成登录滑块验证码")
     public ApiResponse<ImageCaptchaVO> sliderGen(HttpServletRequest request) {
@@ -474,7 +474,7 @@ public class SysLoginController {
      * 读取当前登录失败次数；没有计数返回 0。
      *
      * <p>刻意不用 {@code RedisUtil.hasKey} 判存在：hasKey 把连接异常吞成 false，于是
-     * 「Redis 抖一下」就等于「本轮不需要验证码」，而暴破正好挑这一秒发起。以 hget 的结果为准后，
+     * Redis 抖动时会被误判为不需要验证码，而暴破正好挑这一秒发起。以 hget 的结果为准后，
      * 读不到字段就是真没有计数，连不上 Redis 则由 hget 抛出、由登录接口的外层 catch 转成失败，
      * 防护门槛不会因为基础设施抖动而失效开放。
      */
@@ -546,7 +546,7 @@ public class SysLoginController {
             String str = "15";
             long timeStamp = System.currentTimeMillis()+900000;
             // pwdLoginLimit 类型为 Integer 且该列可空：用 == 与字面量比较会自动拆箱，
-            // 列值为 NULL 时抛 NPE 直接打断登录流程。改用 equals 判等。
+            // 列值为 NULL 时抛 NPE 直接打断登录流程；必须使用 equals 判等。
             if (Integer.valueOf(1).equals(sysSafe.getPwdLoginLimit())){
                 maxErrorCount = 5;
                 str = "30";

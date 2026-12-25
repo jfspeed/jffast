@@ -23,9 +23,9 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * 回归：{@link JfFastFileAutoConfiguration} 必须真实注册
- * {@link FileStorageProperties}（改造曾把 {@code @EnableConfigurationProperties} 弄丢，
- * 单测全绿但应用起不来——纯直调 mock 的用例验证不了真实装配链）。
+ * 装配契约：{@link JfFastFileAutoConfiguration} 必须真实注册
+ * {@link FileStorageProperties}（缺少 {@code @EnableConfigurationProperties} 时，
+ * 纯直调 mock 的用例仍可能全绿、应用却起不来——真实装配链只能由上下文启动测试覆盖）。
  *
  * @author jffast
  */

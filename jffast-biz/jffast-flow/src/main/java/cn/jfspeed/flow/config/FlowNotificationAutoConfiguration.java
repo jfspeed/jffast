@@ -60,8 +60,8 @@ public class FlowNotificationAutoConfiguration {
      *              → flowNotificationEventListener → flowService（回到起点）
      * </pre>
      * Spring Boot 2.6+ 默认禁止循环引用（{@code spring.main.allow-circular-references=false}），
-     * 因此不加 {@code @Lazy} 会直接启动失败：{@code Requested bean is currently in creation:
-     * Is there an unresolvable circular reference?}（2026-09-21 运行时验收实测）。
+     * 不加 {@code @Lazy} 会直接启动失败，报错形如 {@code Requested bean is currently in creation:
+     * Is there an unresolvable circular reference?}。
      * <p>
      * 加 {@code @Lazy} 是安全的：本监听器只把 flowService 保存下来，真正的调用发生在
      * Flowable 事件派发时（那时容器早已刷新完毕），拿到的是已完全初始化的真实 Bean。

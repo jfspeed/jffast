@@ -27,7 +27,7 @@ import cn.jfspeed.common.security.util.LoginUtil;
  * <p>解析顺序：
  * <ol>
  *   <li>有 {@link TenantScopeBridge}（Pro 的请求级租户上下文）⇒ 用它；它返回 {@code null}
- *       即「平台级视角」，落 0，**不再**回退登录用户（避免把平台视角误判成某个租户）；</li>
+ *       即「平台级视角」，落 0，**不**回退登录用户（避免把平台视角误判成某个租户）；</li>
  *   <li>无租户桥（Base 单租户）⇒ 退回登录用户的 {@code tenantId}；</li>
  *   <li>皆空 ⇒ 0（平台/单租户）。</li>
  * </ol>

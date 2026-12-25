@@ -50,15 +50,15 @@ public class GlobalExceptionConfig {
 
     /*
      * 错误响应统一走 R.error(code, msg) 两参重载：链路 traceId 统一由 TraceIdFilter
-     * 通过响应头 X-Trace-Id 下发，body 的 data 不再承载追踪标识。
+     * 通过响应头 X-Trace-Id 下发，body 的 data 不承载追踪标识。
      */
 
     /**
      * 取当前请求 URI，无请求上下文时返回占位符。
      *
      * <p>{@link LoginUtil#getRequest()} 在无请求上下文（异步线程、非 servlet 线程、
-     * 容器级错误分发）时返回 null，此前各 handler 直接 {@code .getRequestURI()}，
-     * 异常处理器自己会抛 NPE，把原始异常吞掉、响应退化成 Tomcat 默认错误页。
+     * 容器级错误分发）时返回 null；handler 直接调用 {@code .getRequestURI()} 会在
+     * 异常处理器内部抛出 NPE，吞掉原始异常并退化成 Tomcat 默认错误页，因此统一经本方法取 URI。
      */
     private static String safeUri() {
         HttpServletRequest request = LoginUtil.getRequest();
@@ -116,7 +116,7 @@ public class GlobalExceptionConfig {
         return R.error(400, "请求方式不支持");
     }
 
-    // 说明：Sa-Token 的两个处理器（NotLoginException / NotPermissionException）已移到
+    // Sa-Token 的两个处理器（NotLoginException / NotPermissionException）放在
     // SaTokenExceptionConfig，并用 @ConditionalOnClass 守卫。原因见那个类的 javadoc：
     // 本 starter 的 sa-token-core 是 provided，若应用没引 Sa-Token，本类因方法签名引用
     // Sa-Token 类型而在类自省时抛 NoClassDefFoundError，会导致整个应用起不来。
@@ -141,7 +141,7 @@ public class GlobalExceptionConfig {
     /**
      * 数据完整性违例（唯一约束冲突 / NOT NULL 违例 / 长度超限等）。
      *
-     * <p>此前没有专门处理，会落到兜底 handler 并统一报成「系统繁忙」——
+     * <p>缺少专门处理时会落到兜底 handler 并统一报成「系统繁忙」——
      * 用户看到的报错与真实原因完全无关（典型：用户名重复、姓名为空）。
      * 这里给出可操作的提示，真实原因只落服务端日志，不回显给客户端。
      */
@@ -154,7 +154,8 @@ public class GlobalExceptionConfig {
 
     /**
      * 兜底异常：返回 HTTP 500 + 业务 code=500。
-     * 此前 @ResponseStatus(OK) 导致网关/监控按 HTTP 2xx 计数，5xx 告警恒为 0。
+     * 必须保持 5xx 状态码：若标注 {@code @ResponseStatus(OK)}，网关/监控会按 HTTP 2xx 计数，
+     * 5xx 告警恒为 0。
      */
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     @ExceptionHandler(Exception.class)

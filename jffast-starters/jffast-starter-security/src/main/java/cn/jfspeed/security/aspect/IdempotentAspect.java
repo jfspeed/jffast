@@ -112,8 +112,8 @@ public class IdempotentAspect {
     }
 
     /**
-     * MultipartFile 的 toString 是对象身份哈希（每次请求都不同），直接拼进去会让
-     * 文件上传接口的幂等键恒不相等、防重形同虚设。改为文件名 + 大小；流无法复读，按类型占位。
+     * MultipartFile 的 toString 是对象身份哈希（每次请求都不同），直接拼入会让
+     * 文件上传接口的幂等键恒不相等、防重失效。指纹取文件名 + 大小；流无法复读，按类型占位。
      */
     private String fingerprint(Object arg) {
         if (arg instanceof MultipartFile file) {

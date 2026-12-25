@@ -30,8 +30,8 @@ import java.lang.annotation.Target;
  * </pre>
  *
  * @author jffast
- * @deprecated 已迁移到 {@link cn.jfspeed.common.core.annotation.IgnoreBaseField}，
- * 本注解仅保留以兼容既有生成代码，后续 minor 版本删除。
+ * @deprecated 请改用 {@link cn.jfspeed.common.core.annotation.IgnoreBaseField}；
+ * 本注解保留以兼容既有生成代码，后续 minor 版本移除。
  */
 @Deprecated(forRemoval = true)
 @Target(ElementType.TYPE)

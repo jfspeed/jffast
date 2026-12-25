@@ -56,8 +56,11 @@ logs/
 upload/
 # 异步导入导出的临时 xlsx（jffast.system.task.file-dir 默认值）。
 # 刻意放在 upload/ 之外：upload/ 是 sys_file 已登记文件的落盘位置（读取走受控下载 / 签名直显，
-# /upload/** 静态映射已下线），产物混进去会进入文件管理页 / 归属审计视野。
+# /upload/** 不对外提供静态访问），产物混进去会进入文件管理页 / 归属审计视野。
 task-files/
+
+### 本地初始化脚本的 JDBC 驱动（deploy/InitDb.java 优先使用；驱动 jar 不入库）
+deploy/lib/
 
 ### IDE ###
 *.factorypath

@@ -22,8 +22,8 @@ import lombok.Data;
 /**
  * 用户岗位关联
  *
- * <p>刻意不声明 {@code tenantId}：表上有该列，但字段一旦进实体，MyBatis-Plus 生成的 INSERT
- * 就会带上列名，租户拦截器不再注入取值，无登录上下文的路径（启动 Runner、定时任务）会写出
+ * <p>刻意不声明 {@code tenantId}：表上有该列；字段一旦进入实体，MyBatis-Plus 生成的 INSERT
+ * 会带上列名，租户拦截器便不会注入取值，无登录上下文的路径（启动 Runner、定时任务）会写出
  * {@code tenant_id = NULL}。与 {@link SysUserRole} / {@link SysUserDept} 走同一条注入路径。
  *
  * @author jffast

@@ -24,7 +24,7 @@ import java.time.LocalDateTime;
  * 文件记录出参（文件管理页）。
  *
  * <p>⚠️ <b>不回裸 {@code url}</b>：{@code url} 是存储内部定位键（{@code /upload/...}），
- * 一旦直出就等于把「可直读的路径」重新贴到前端——那正是本轮要收口的东西。
+ * 直接返回会把可直读路径暴露给前端。
  * 出参里的 {@code url} 是**短期签名 URL**（{@code /sys/file/view/{id}?ticket=...}）。
  *
  * @author jffast

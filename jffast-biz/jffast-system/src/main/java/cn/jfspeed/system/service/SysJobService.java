@@ -62,7 +62,7 @@ public class SysJobService extends BaseService<SysJobMapper, SysJob> {
 
     /**
      * 新增任务。
-     * <p>注解（`@JfFastJob`）是任务的主来源，这里保留"页面手工建任务"的老能力：
+     * <p>注解（`@JfFastJob`）是任务的主来源，这里保留页面手工建任务的能力：
      * 归属服务留空时默认 = **本服务** —— 因为页面上的"调用目标"下拉
      * （`GET /sys/job/targets`）列出的只是**本服务**声明的任务方法，Bean 在本服务里，自然由本服务执行。
      */
@@ -81,14 +81,14 @@ public class SysJobService extends BaseService<SysJobMapper, SysJob> {
             CronUtil.validate(job.getCronExpression());
         }
         // 与 createJob 保持一致：页面「执行服务」留空 = 归属**本服务**（页面上能选的调用目标只有本服务的 Bean）。
-        // 否则留空会把归属清成 NULL ⇒ 被"默认调度者"接管，与页面文案/直觉都不符（2026-09-24 评审整改）。
+        // 留空会把归属清成 NULL，任务可能被默认调度者接管，与页面文案和操作直觉不符。
         if (StrUtil.isBlank(job.getServiceName())) {
             job.setServiceName(jobScheduler.getAppName());
         }
         SysJob old = getById(job.getId());
         updateById(job);
-        // ⚠️ 改名 / 改组 ⇒ Quartz 的 JobKey 变了，旧 Trigger 不会自己消失（会按老 cron 继续幽灵执行）。
-        //    这里先按**旧** name+group 主动清一次；手工改库等其它路径由 sync() 的反向对账兜底。
+        // ⚠️ 改名 / 改组后 Quartz 的 JobKey 会变化，原有 Trigger 不会自动消失，仍可能按原 cron 执行。
+        //    这里先按变更前的 name+group 主动清一次；手工改库等其它路径由 sync() 的反向对账兜底。
         if (old != null && (!StrUtil.equals(old.getJobName(), job.getJobName())
                 || !StrUtil.equals(old.getJobGroup(), job.getJobGroup()))) {
             log.info("【定时任务】任务改名/改组，清理旧触发器: {}.{} → {}.{}",

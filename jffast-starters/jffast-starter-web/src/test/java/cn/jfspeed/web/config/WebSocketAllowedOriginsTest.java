@@ -27,8 +27,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 /**
  * WebSocket 跨源放行名单的取值契约测试。
  *
- * <p>锁死 2026-10-29 的收紧语义：<b>名单留空 = 只放行同源</b>。
- * 此前把空串映射成 {@code "*"}，等于默认向任意站点开放握手 —— Spring 的
+ * <p>契约：<b>名单留空 = 只放行同源</b>，空串不得映射成 {@code "*"}；
+ * 映射为 {@code "*"} 等于默认向任意站点开放握手 —— Spring 的
  * {@code OriginHandshakeInterceptor} 对跨源请求取 {@code CorsConfiguration.checkOrigin}，
  * 名单含 {@code "*"} 即无条件放行。本测试同时用 Spring 真实的 CorsConfiguration
  * 验证「名单为空 ⇒ 跨源一律被拒」，避免只测字符串拼接而漏掉框架侧语义。

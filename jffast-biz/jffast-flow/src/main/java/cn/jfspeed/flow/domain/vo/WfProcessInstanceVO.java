@@ -29,8 +29,8 @@ import java.util.Date;
  * {@code Cannot invoke ... because "processEngineConfiguration" is null} →
  * 接口 {@code code=500}、页面空白。
  *
- * <p>特别提示这个坑很隐蔽：`GET /flow/process/instance/page` 在**没有运行中实例时是好的**
- * （空列表不触发序列化），只有真的有实例在跑才炸 —— 2026-09-22 端到端跑通审批流之后才暴露。
+ * <p>注意触发条件：`GET /flow/process/instance/page` 在**没有运行中实例时不会报错**
+ * （空列表不触发序列化），只有存在运行中实例、序列化实体时才抛异常。
  *
  * @param id                        实例 ID
  * @param processDefinitionId       流程定义 ID

@@ -125,7 +125,8 @@ public class SysOnlineService {
      *   <li>超管：可踢任何人，但不可踢自己（会话自锁）。</li>
      *   <li>非超管：只能踢<b>同租户</b>且<b>非超管</b>的会话；踢超管、跨租户一律拒绝。</li>
      * </ul>
-     * 修前只校验「不能踢自己」：持有 {@code system:online:kick} 的普通账号能把超管踢下线。
+     * 仅校验「不能踢自己」不足：持有 {@code system:online:kick} 的普通账号仍可能踢超管；
+     * 因此必须同时校验目标角色与租户范围。
      */
     public void kick(Long loginId) {
         assertKickAllowed(loginId);

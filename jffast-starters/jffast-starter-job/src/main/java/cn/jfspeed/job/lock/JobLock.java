@@ -36,9 +36,9 @@ public interface JobLock {
     String tryLock(String key, long ttlMillis);
 
     /*
-     * ⚠️ 本接口**刻意不提供 unlock/release**（2026-09-24 移除，此前是死代码）：
-     * 锁只靠 TTL 自然过期回收。原因是"执行耗时长于下次触发间隔"时，提前释放会让**慢半拍的副本**
-     * 重复执行同一个 tick（锁 key 里带 scheduledFireTime，正是为了让不同 tick 互不干扰）。
-     * 若将来有人"补上"释放调用，会重新引入该重复执行问题。
+     * ⚠️ 本接口**刻意不提供 unlock/release**：锁只靠 TTL 自然过期回收。
+     * "执行耗时长于下次触发间隔"时提前释放，会让**慢半拍的副本**重复执行同一个 tick
+     * （锁 key 里带 scheduledFireTime，使不同 tick 互不干扰）。
+     * 不得新增释放调用，否则会重新引入同一 tick 重复执行问题。
      */
 }

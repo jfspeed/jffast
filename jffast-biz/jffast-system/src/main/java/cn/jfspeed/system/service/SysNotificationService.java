@@ -165,8 +165,8 @@ public class SysNotificationService extends BaseService<SysNotificationMapper, S
             applyDefaults(notification);
         }
 
-        // 接收人解析放在落库之前：解析不到人就不能把这条通知记成「已发送」
-        // （原实现先置 SENT + sendTime 再解析，于是「0 人接收」也会留下一条已发送记录）
+        // 接收人解析必须在落库之前：解析不到人就不能把这条通知记成「已发送」，
+        // 否则 0 人接收时仍会留下 SENT + sendTime 记录。
         Set<Long> recipientUserIds = resolveRecipientUserIds(notification);
         if (recipientUserIds.isEmpty()) {
             throw new BusinessException("未解析到接收人，通知未发送");

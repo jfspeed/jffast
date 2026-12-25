@@ -5,7 +5,7 @@
 | 方式 | 适用场景 | 复杂度 |
 |------|---------|--------|
 | [Docker（单容器）](#方式一docker-单容器) | 快速体验、本地开发 | ⭐ |
-| [Docker Compose](#方式二docker-compose) | 单机生产、Demo 环境 | ⭐⭐ |
+| [Docker Compose](#方式二docker-compose推荐) | 单机生产、Demo 环境 | ⭐⭐ |
 | [Kubernetes + Helm](#方式三kubernetes--helm) | 生产集群、弹性伸缩 | ⭐⭐⭐ |
 | [Kubernetes 原生 Manifests](#方式四kubernetes-原生-manifests) | 不用 Helm 的团队 | ⭐⭐⭐ |
 | [独立部署](#独立部署只取镜像不用-compose) | 只要镜像，自己写编排 | ⭐⭐ |
@@ -39,16 +39,23 @@ RSAUtil.generateKey();  // 返回 [publicKey, privateKey]
 
 > ⚠️ 密钥不要提交进仓库：私钥泄露等于所有人的登录密码可被解密。
 
-> 升级说明：登录密码加密采用 RSA-OAEP（SHA-256 摘要 + MGF1-SHA1、空 label）。填充方式与密钥本身无关——
-> 已注入的 2048 位密钥对**无需重新生成**；但前后端必须同步升级（任一端停留在旧填充方式都会登录失败），
-> 多实例部署时各实例仍须使用同一对密钥。
+> 登录密码加密采用 RSA-OAEP（SHA-256 摘要 + MGF1-SHA1、空 label）。填充方式与密钥对本身无关；
+> 前后端必须使用同一套加密约定，多实例部署时各实例仍须使用同一对密钥。
 
 ### 2. 初始化数据库
 
-**导入哪些文件、按什么顺序**，以仓根 [README.md「快速开始 → 2. 初始化数据库」](../README.md#2-初始化数据库)
+本地 / 单容器场景推荐直接用初始化脚本（JDK 21，单文件源码免编译）：
+
+```bash
+java deploy/InitDb.java --host 127.0.0.1 --port 3306 --user root --password test1234 --db jffast
+```
+
+脚本按固定顺序建库并导入 3 个必选脚本（`--with-demo` / `--with-ai` 追加可选模块），全程强制 utf8mb4；库中已有表时拒绝执行。运行前提（JDBC 驱动解析顺序）、预期表数与常见问题见 [docs/quickstart.md](../docs/quickstart.md)。
+
+**导入哪些文件、按什么顺序**，以仓根 [README.md「快速开始 → 2. 初始化数据库」](../README.md#2-初始化数据库手工导入清单)
 的 SOURCE 列表为唯一权威（5 条：前 3 条必选，后 2 条为可选模块；`--` 注释掉表示默认不执行）；
 本指南不复制一份（两处清单必然漂移）。
-本机 MySQL 的命令形态：
+不想用脚本时，用 `mysql` 客户端按清单逐个导入，本机命令形态：
 
 ```bash
 mysql --default-character-set=utf8mb4 -h 127.0.0.1 -uroot -ptest1234 jffast < sql/<清单里的文件>.sql
@@ -86,10 +93,13 @@ cd jffast
 docker compose up -d   # 启动 mysql + redis
 ```
 
-导入 SQL（清单与顺序同上：以仓根 README「快速开始 → 2. 初始化数据库」为唯一权威，此处不复制）。
-容器内 MySQL 用管道逐条导入，命令形态：
+导入 SQL 二选一：
 
 ```bash
+# 1）初始化脚本（在仓库根目录执行，连到容器映射到宿主机的 127.0.0.1:3306）
+java deploy/InitDb.java --host 127.0.0.1 --port 3306 --user root --password test1234 --db jffast
+
+# 2）或按仓根 README「快速开始 → 2. 初始化数据库」的清单用管道逐个导入
 docker exec -i jffast-mysql mysql --default-character-set=utf8mb4 -uroot -ptest1234 jffast < sql/<清单里的文件>.sql
 ```
 
@@ -113,7 +123,7 @@ docker run -d --name jffast-boot \
 ```
 
 > ⚠️ **`SPRING_PROFILES_ACTIVE` 是必填项**：数据源 / Redis / RSA 只存在于 `application-{dev,test,prod}.yml`，
-> 镜像不再内置任何库名或口令默认值；ENTRYPOINT 未拿到该变量会**立即退出并打印提示**（fail-fast）。
+> 镜像**不内置**任何库名或口令默认值；ENTRYPOINT 未拿到该变量会**立即退出并打印提示**（fail-fast）。
 > prod profile 下 `MYSQL_HOST`、`MYSQL_USER`、`MYSQL_PASSWORD`、`REDIS_HOST`、`RSA_PRIVATE_KEY`、
 > `JFFAST_INIT_PASSWORD` 均为必填，缺失会以占位符解析失败的形式在启动阶段报错。
 
@@ -157,8 +167,9 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 > **跳过全部播种**。结果：`docker ps` 显示 healthy、healthcheck 也通过，但表/菜单缺失
 > （接口 500、登录后没有菜单）。
 >
-> **预期规模**（静态统计）：默认 3 条播种完约 **82 张表 / 107 条菜单（含 39 张 `ACT_*`）**；
+> **预期规模**：默认 3 条播种完 **82 张表 / 107 条菜单（含 39 张 `ACT_*`）**；
 > 加 `04 demo_all` 是 **86 / 127**；加 `05 ai_knowledge` 是 **87 / 122**；两条都加是 **91 / 142**。
+> `java deploy/InitDb.java` 结束时也会打印这三项实际值。
 > 数字对不上，基本就是某个脚本报错让整条链被跳过（`docker logs` 里能看到第一个 `ERROR`）。
 >
 > 核一眼就够：
@@ -190,12 +201,10 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 docker compose down -v   # -v 删除数据卷；不删卷则下次启动不会重跑 SQL 播种
 ```
 
-> ⚠ **`down` 的作用域是「项目名」，而默认项目名 = 编排文件所在目录名。**
-> 本仓后端 / 前端两份编排都在 `deploy/` 目录 ⇒ 默认同为 `deploy`，一边执行
-> `down --remove-orphans` 就会把另一边的容器当孤儿删掉。两份编排现已各自显式声明
-> `name:`（`jffast-backend` / `jffast-ui`）。
-> 把本编排复制到自己的项目时**必须换成自己的唯一名字**；改名后旧的 `deploy_*` 卷不会被自动接管
-> （看着像数据没了），按 compose 文件头的一次性命令搬卷，或删旧卷让它重新播种。
+> ⚠ **`down` 的作用域是「项目名」，而 compose 的默认项目名 = 编排文件所在目录名。**
+> 本仓后端 / 前端两份编排都在 `deploy/` 目录下，因此两份编排各自显式声明了 `name:`
+> （`jffast-backend` / `jffast-ui`），互不干扰。把本编排复制到自己的项目时**必须换成自己的唯一名字**；
+> 卷名跟随项目名变化，不需要保留旧数据时删卷重新播种即可（`docker compose down -v`）。
 
 > **容器名不受 `-p` 影响。** 三个服务显式声明了 `container_name`（默认 `jffast-mysql` /
 > `jffast-redis` / `jffast-backend`）。同一台宿主机已有同名容器时，只换 `-p <项目名>` 照样
@@ -485,7 +494,7 @@ kubectl -n jffast describe pod <pod-name>
 ```
 
 常见原因：
-- `RSA_PRIVATE_KEY` 未配置 → **服务能正常启动，但登录必然失败**（`RSAUtil.decryptPwd` 抛「RSA私钥未配置」；`JfFastProperties` 只是普通 `@ConfigurationProperties`，缺值不会让启动失败，所以此前很容易被误判为"启动即崩"）。该变量只在 `application.yml` 的 `jffast.rsa` 中被读取，因此**必须注入该环境变量**（或 `secrets.RSA_PRIVATE_KEY`），只改 Dockerfile 的 ENV 无效
+- `RSA_PRIVATE_KEY` 未配置 → **服务能正常启动，但登录必然失败**（`RSAUtil.decryptPwd` 抛「RSA私钥未配置」；`JfFastProperties` 只是普通 `@ConfigurationProperties`，缺值不会让启动失败）。该变量只在 `application.yml` 的 `jffast.rsa` 中被读取，因此**必须注入该环境变量**（或 `secrets.RSA_PRIVATE_KEY`），只改 Dockerfile 的 ENV 无效
 - `SPRING_PROFILES_ACTIVE` 未配置 → **启动即退出**（fail-fast），日志首行含 `[FATAL] SPRING_PROFILES_ACTIVE is not set`
 - `MYSQL_HOST` 连接超时 → 检查 Secret 配置和网络策略
 - `JFFAST_SWAGGER_ENABLED=true` → 生产环境建议关闭（文档入口无独立鉴权，靠网关/反向代理控制访问）
@@ -540,6 +549,7 @@ spring:
 
 ## 相关文档
 
+- [新用户快速上手](../docs/quickstart.md)
 - [Base 后端 README](../README.md)
 - [多数据库支持（连接 URL 速查）](../README.md#多数据库支持)
 - [开发规范](../docs/开发规范.md)

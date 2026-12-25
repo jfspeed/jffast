@@ -50,16 +50,16 @@ import cn.jfspeed.job.util.SpringContextHolder;
 /**
  * 触发器归属：谁的 trigger 谁删、谁的任务谁认领。
  *
- * <p><b>问题背景</b>：Quartz 的 {@code SCHED_NAME}（{@code QRTZ_*.SCHED_NAME}）是行分区键。
+ * <p>Quartz 的 {@code SCHED_NAME}（{@code QRTZ_*.SCHED_NAME}）是行分区键。
  * 两个应用连同一个库**且**用同一个 {@code instanceName} 时会被并进同一个集群，
  * 彼此的 trigger 落在同一张表里。此时"这条 trigger 是谁的"不能靠命名空间推断 ——
- * 早先版本在正向对账里直接 {@code deleteJob}「不是我的行」，删掉的就是兄弟服务刚排好的
- * trigger（对方页面里任务还在、却不再执行）。
+ * 正向对账不得直接 {@code deleteJob}「不是我的行」，否则删掉的是兄弟服务刚排好的
+ * trigger（对方页面仍显示任务，实际却不执行）。
  *
- * <p><b>本轮的两处加固</b>：
+ * <p>当前的两处归属机制：
  * <ol>
  *   <li>建 trigger 时把"建它的服务名"写进 JobDataMap（归属戳）；删除前读回来核对，
- *       戳写着别的服务就不删。没有戳的（升级前建的老 trigger）按自己的处理，行为与从前一致。</li>
+ *       戳写着别的服务就不删。没有戳的存量 trigger 按本服务所有处理。</li>
  *   <li>{@code service_name} 为空的任务由**跑得动它的那个服务**认领（写库），
  *       避免两个都配了 {@code default-scope=true} 的服务同时排它 ⇒ 任务被执行两次。</li>
  * </ol>

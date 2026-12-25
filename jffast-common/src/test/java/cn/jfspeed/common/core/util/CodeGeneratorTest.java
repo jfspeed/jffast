@@ -47,7 +47,7 @@ import static org.mockito.Mockito.when;
  * 代码生成器产物回归测试。
  *
  * <p>为什么存在：生成器产出的 Controller / DTO / 菜单 SQL 是「新模块能不能跑起来」的第一道闸，
- * 但它们此前完全没有测试护栏。以下两条是已经真实发生过的缺陷，且都只在运行期/门禁时才暴露：
+ * 以下两类缺陷只在运行期/门禁时才暴露，需要测试护栏：
  * <ul>
  *   <li><b>Request DTO 缺 id</b>：update 端点用 {@code @DistributedLock(key = "'x:' + #req.id")}
  *       并依赖 {@code service.updateById(entity)}，DTO 无 id 时 SpEL 求值抛
@@ -155,8 +155,8 @@ class CodeGeneratorTest {
                 "主子表 Controller 必须导入 jakarta.validation.Valid");
         assertTrue(controller.contains("@RequestBody @Valid DemoExampleCreateRequest request"),
                 "masterDetail 的 create/update 应以 @Valid 接收 CreateRequest");
-        // Boot 4 只有 jakarta 注解：模板曾用 @javax.annotation.Resource 且缺 SaCheckPermission import，
-        // 产物编译必失败（2026-10-13 评审实证）。
+        // Boot 4 只有 jakarta 注解：模板若使用 @javax.annotation.Resource 或缺 SaCheckPermission import，
+        // 产物编译必失败。
         assertTrue(controller.contains("import cn.dev33.satoken.annotation.SaCheckPermission;"),
                 "主子表 Controller 用了 @SaCheckPermission 就必须有对应 import，否则产物编译失败");
         assertFalse(controller.contains("javax.annotation"),
@@ -304,7 +304,7 @@ class CodeGeneratorTest {
         Path backend = root.resolve("app");
         Path frontend = root.resolve("app-ui");
         Files.createDirectories(backend.resolve("jffast-biz/jffast-demo"));
-        Files.createDirectories(backend.resolve("jffast-biz/jffast-detail"));
+        Files.createDirectories(backend.resolve("jffast-biz/jffast-ai"));
         Files.createDirectories(frontend.resolve("src"));
         Files.writeString(backend.resolve("pom.xml"), "<project/>");
 
@@ -314,13 +314,13 @@ class CodeGeneratorTest {
         String genType = "masterDetail";
 
         CodeGenerator.GeneratedCode code = generator.generate(table, PKG, "jffast", false, genType,
-                null, null, childTable, "example_id", "detail");
+                null, null, childTable, "example_id", "ai");
         List<CodeGenerator.FileEntry> manifest = generator.buildManifest(code, table, PKG, "jffast",
-                null, false, genType, childTable, "detail", null, backend.toFile(), frontend.toFile());
+                null, false, genType, childTable, "ai", null, backend.toFile(), frontend.toFile());
         Map<String, String> saved = generator.saveToLocal(table, PKG, "jffast", null, true, false, genType,
-                null, null, childTable, "example_id", "detail", null, backend.toFile(), frontend.toFile());
+                null, null, childTable, "example_id", "ai", null, backend.toFile(), frontend.toFile());
         byte[] zip = generator.buildZip(table, PKG, "jffast", null, false, genType,
-                null, null, childTable, "example_id", "detail", null, backend.toFile(), frontend.toFile());
+                null, null, childTable, "example_id", "ai", null, backend.toFile(), frontend.toFile());
 
         Set<String> manifestPaths = new TreeSet<>();
         manifest.forEach(entry -> manifestPaths.add(entry.relativePath()));
@@ -330,14 +330,14 @@ class CodeGeneratorTest {
         assertEquals(manifestPaths, zipPaths, "主子表 zip 条目必须与清单同源");
         assertEquals(zipPaths, savedPaths, "主子表 zip 条目与 save-local 落盘必须逐条一致");
 
-        String childBackend = "app/jffast-biz/jffast-detail/src/main/java/cn/jfspeed/detail";
+        String childBackend = "app/jffast-biz/jffast-ai/src/main/java/cn/jfspeed/ai";
         assertTrue(zipPaths.contains(childBackend + "/entity/Subitem.java"));
         assertTrue(zipPaths.contains(childBackend + "/mapper/SubitemMapper.java"));
         assertTrue(zipPaths.contains(childBackend + "/service/SubitemService.java"));
         assertTrue(zipPaths.contains(childBackend + "/controller/SubitemController.java"));
-        assertTrue(zipPaths.contains("app-ui/src/api/detail.js"));
-        assertTrue(zipPaths.contains("app-ui/src/pages/detail/subitem/index.vue"));
-        assertTrue(zipPaths.contains("app-ui/src/pages/detail/subitem/save.vue"));
+        assertTrue(zipPaths.contains("app-ui/src/api/ai.js"));
+        assertTrue(zipPaths.contains("app-ui/src/pages/ai/subitem/index.vue"));
+        assertTrue(zipPaths.contains("app-ui/src/pages/ai/subitem/save.vue"));
     }
 
     @Test

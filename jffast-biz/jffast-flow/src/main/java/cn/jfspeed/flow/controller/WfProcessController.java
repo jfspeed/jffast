@@ -169,7 +169,7 @@ public class WfProcessController {
         }
         long total = flowService.countProcessInstances(processKey, initiatorUserId);
         // 同 definitionPage：必须映射为 VO，否则运行中实例存在时序列化 Flowable 实体会 NPE → 500。
-        // 坑在于"没有实例时这个接口是好的"，所以只有真的跑起流程才会暴露。
+        // 没有实例时列表为空、不触发序列化，因此该问题只在存在运行中实例时出现。
         List<WfProcessInstanceVO> list = flowService.listProcessInstances(processKey, initiatorUserId, (pageNo - 1) * pageSize, pageSize)
                 .stream().map(WfProcessInstanceVO::from).toList();
         return R.success(new PageRes<>(total, pagesOf(total, pageSize), list));

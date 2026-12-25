@@ -80,8 +80,8 @@ public class LeaveApplicationController {
     @Operation(summary = "修改请假申请")
     @PutMapping("/update")
     public R<Void> update(@RequestBody @Valid LeaveApplicationRequest req) {
-        // 归属校验在服务层：此前 update 直接 updateById，任意持有 demo:leave:edit 的角色
-        // 都能按 id 改写他人的请假申请（归属 userId/userName/status 也不允许客户端改）。
+        // 归属校验必须在服务层：update 不得只按 id 更新，否则任意持有 demo:leave:edit 的角色
+        // 都能改写他人的请假申请（归属 userId/userName/status 也不允许客户端改）。
         leaveApplicationService.updateOwned(req);
         return R.success();
     }
@@ -91,7 +91,7 @@ public class LeaveApplicationController {
     @Operation(summary = "删除请假申请")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
-        // 归属校验在服务层：此前直接 removeById，可删除任意人的申请。
+        // 归属校验必须在服务层：delete 不得只按 id 删除，否则可删除任意人的申请。
         leaveApplicationService.deleteOwned(id);
         return R.success();
     }

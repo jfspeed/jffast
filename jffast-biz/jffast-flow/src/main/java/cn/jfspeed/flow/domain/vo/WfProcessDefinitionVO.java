@@ -34,7 +34,7 @@ import java.io.Serializable;
  *   ->ProcessDefinitionEntityImpl["identityLinks"]
  * </pre>
  * 表现为 {@code GET /flow/process/definition/page} 返回 {@code code=500}、前端「流程定义」页空白。
- * 端到端实测才暴露（单元测试用 mock 的 service，照不出来）。
+ * 该异常发生在 Jackson 序列化阶段，仅 mock service 的单元测试不会触发，需要覆盖真实序列化的测试。
  *
  * <p>同理，**任何把 Flowable 实体直接返回给前端的接口都要先映射**。字段与前端表格列一一对应
  * （{@code pages/flow/definition/index.vue} 的 columns：name/key/version/category/suspended + 操作用的 id/deploymentId）。

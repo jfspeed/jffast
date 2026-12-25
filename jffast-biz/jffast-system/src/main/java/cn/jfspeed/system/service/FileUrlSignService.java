@@ -133,8 +133,8 @@ public class FileUrlSignService {
     /**
      * 把库里存的引用（{@code file:{id}}）换发成签名 URL。
      *
-     * <p>非本形态（历史裸 URL / 空值）或换发失败时返回 {@code null}，
-     * 由调用方决定是留空还是落占位图——**不抛异常**，避免历史数据把整个列表接口打挂。
+     * <p>非本形态（存量裸 URL / 空值）或换发失败时返回 {@code null}，
+     * 由调用方决定是留空还是落占位图——**不抛异常**，避免存量数据拖垮整个列表接口。
      */
     public String resolveStoredRef(String storedValue) {
         Long fileId = FileRefs.parseId(storedValue);
@@ -147,7 +147,7 @@ public class FileUrlSignService {
     /**
      * 用户头像出参换发：{@code file:{id}} → 签名 URL。
      *
-     * <p>非本形态（历史裸路径 / 空）保持原值；换发失败也保持原值——
+     * <p>非本形态（存量裸路径 / 空）保持原值；换发失败也保持原值——
      * 头像挂了不该让整个接口 500。
      */
     public void fillAvatarUrl(cn.jfspeed.system.domain.vo.SysUserVO vo) {

@@ -46,9 +46,9 @@ public class LoginUtil {
     /**
      * 解析 {@link LoginDataSource} SPI 实现（system 模块提供，编译期直调服务）。
      *
-     * <p>纯 common 栈未装 system 模块时返回 null，调用方按「warn + 返回空」降级，
-     * 与历史上 {@code ClassNotFoundException} 分支等价。上下文未就绪等异常不在此吞，
-     * 交由调用点的通用 catch 处理（与历史 {@code SpringUtil.getBean} 行为一致）。
+     * <p>纯 common 栈未装 system 模块时返回 null，调用方按「warn + 返回空」降级；
+     * 上下文未就绪等异常不在此吞，交由调用点的通用 catch 处理，
+     * 与 {@code SpringUtil.getBean} 抛异常的行为一致。
      */
     private static LoginDataSource loginDataSource() {
         return SpringUtil.getApplicationContext().getBeanProvider(LoginDataSource.class).getIfAvailable();
@@ -159,7 +159,7 @@ public class LoginUtil {
      * {@code GlobalExceptionConfig} 的处理器会调用 {@link #getRequest()} 打日志 ——
      * 一旦整个 {@code LoginUtil} 因缺少类型而无法使用，**全局异常处理就会连带崩掉**，
      * 业务异常（例如「OpenAI 未配置 apiKey」）会退化成 Tomcat 的裸 500 默认错误页，
-     * 调用方拿不到任何可读信息。2026-09-22 实测（无 Sa-Token 的 ai 服务调 Pro AI 接口）。
+     * 调用方拿不到任何可读信息（无 Sa-Token 的业务服务调 Pro AI 接口时即可复现）。
      * <p>
      * 用 {@code Class.forName(..., false, ...)} 探测（不触发初始化），失败即视为「本服务不使用 Sa-Token」，
      * 此时所有登录态查询一律返回空，语义正确：无鉴权能力的服务本来就没有登录用户。
@@ -281,7 +281,7 @@ public class LoginUtil {
                     log.error("Failed to get perm list", e);
                 }
             } else {
-                // 统一走带 TTL 缓存的按角色按钮权限；旧的无 TTL 哈希路径已废弃，
+                // 统一走带 TTL 缓存的按角色按钮权限查询；不使用无 TTL 的本地哈希路径，
                 // 否则角色绑定变更后权限会永久停留在旧值
                 for (Long roleId : roleIdList) {
                     try {
@@ -348,13 +348,13 @@ public class LoginUtil {
      *
      * <p><b>只认 {@link BaseConstant#ROLE_SUPER_ADMIN}（"super_admin"）或内置超管角色 ID（1L）</b>。
      *
-     * <p>⚠️ 这里曾误用 {@code BaseConstant.SUPER_ADMIN}（值 {@code "admin"}）——那是**超管用户名**
+     * <p>⚠️ 不能用 {@code BaseConstant.SUPER_ADMIN}（值 {@code "admin"}）判断角色——它是**超管用户名**
      * 常量，不是角色标识；而 {@code BaseConstant.ROLE_ADMIN}（同样是 {@code "admin"}）是
-     * **部门级管理员**角色的 roleKey。两者字面量相同，于是任何持有 roleKey="admin" 角色的
-     * 普通用户都会被本方法判成超管，进而跳过请假单归属校验、异步任务归属过滤、角色写入校验
+     * **部门级管理员**角色的 roleKey。两者字面量相同，持有 roleKey="admin" 角色的
+     * 普通用户若被误判为超管，会跳过请假单归属校验、异步任务归属过滤、角色写入校验
      * （{@code validateRoleWrite} 的 superAdmin 早退）等**授权/归属短路开关**。
      * 本仓其余三处同类判定（{@code AiConversationService} / {@code FlowAccessService} /
-     * {@code SysUserController}）用的都是 {@code ROLE_SUPER_ADMIN}，本方法应与之保持一致。
+     * {@code SysUserController}）都使用 {@code ROLE_SUPER_ADMIN}，本方法与之保持一致。
      */
     public static boolean isSuperAdmin() {
         if (getLoginSysUser() == null) {
@@ -369,8 +369,8 @@ public class LoginUtil {
      * <p><b>不变量</b>：只有 roleKey = {@link BaseConstant#ROLE_SUPER_ADMIN}（"super_admin"）
      * 或内置超管角色 ID（1L）才算超管。
      *
-     * <p>⚠️ 历史上此处误用 {@code BaseConstant.SUPER_ADMIN}（值 "admin"，那是**超管用户名**）。
-     * 由于 {@code BaseConstant.ROLE_ADMIN}（"admin"）是**部门级管理员**角色的 roleKey，
+     * <p>⚠️ 此处不能用 {@code BaseConstant.SUPER_ADMIN}（值 "admin"，是**超管用户名**）判断角色。
+     * 因为 {@code BaseConstant.ROLE_ADMIN}（"admin"）是**部门级管理员**角色的 roleKey，
      * 字面量相同 ⇒ 持有 roleKey="admin" 角色的普通用户会被误判为超管，从而跳过
      * 请假单归属校验、异步任务归属过滤、角色写入校验等授权/归属短路开关。
      *

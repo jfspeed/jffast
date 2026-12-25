@@ -40,16 +40,16 @@ import org.springframework.stereotype.Component;
  * 裸跑 {@code java -jar} 而忘了 {@code SPRING_PROFILES_ACTIVE=prod} 时，服务会**静默**以这些
  * 默认值起在服务器上——没有任何报错，只有事后被人发现。
  *
- * <p><b>为什么不直接改成启动失败</b>：那会毁掉「零配置本地可跑」这一开箱体验。本守卫的定位是
+ * <p><b>为什么不直接启动失败</b>：那会毁掉「零配置本地可跑」这一开箱体验。本守卫的定位是
  * <b>把风险显式化</b>：起在 dev 时在启动日志里逐条列出暴露项与生产部署的正确姿势。真正需要
  * fail-fast 的形态（容器）已有更硬的把关——{@code jffast-boot/Dockerfile} 的 ENTRYPOINT 在
  * {@code SPRING_PROFILES_ACTIVE} 未设置时直接 exit 1。
  *
- * <p><b>弱口令 fail-fast（硬拦截）</b>：上面那套「播报」挡不住一种具体事故——
+ * <p><b>弱口令 fail-fast（硬拦截）</b>：上面那套「播报」挡不住一类具体风险——
  * <b>弱口令被搬到远程端点上</b>。典型姿势：开发机连远程 MySQL 时忘了改口令，于是
  * 「随仓库公开的 {@code test1234}」变成了<em>远程数据库的真实口令</em>；或者 admin 初始口令
  * 仍是公开值，而服务连的是公网数据库 ⇒ 任何人 clone 仓库即可登录管理后台。
- * 这类事故没有任何报错，只有被入侵之后才发现。
+ * 这类风险没有任何启动报错，往往在被入侵之后才发现。
  *
  * <p>因此本守卫加了一条硬规则：
  * <b>只要仍使用随仓库公开的默认口令，且数据源 / Redis 指向非本机地址，就拒绝启动</b>。
@@ -65,8 +65,8 @@ import org.springframework.stereotype.Component;
  * dev，而演示站按设计就是要连一台远程机器；同时它的写操作全部被短路（不入库）。若对它同样
  * fail-fast，等于直接废掉 README 对外宣传的演示能力。因此 demo 只打 ERROR 级告警，不拦启动。
  *
- * <p>prod profile 下 {@code application-prod.yml} 已把 RSA 密钥、初始口令、数据库口令等
- * 全部改为必填（缺失即启动失败），本守卫在 prod 下不输出任何提示。
+ * <p>prod profile 下 {@code application-prod.yml} 中 RSA 密钥、初始口令、数据库口令等
+ * 均为必填（缺失即启动失败），本守卫在 prod 下不输出提示。
  *
  * @author jffast
  */
@@ -74,7 +74,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class DevProfileGuard implements ApplicationRunner {
 
-    /** 以 prod 激活时视为生产部署，不再提示 */
+    /** 以 prod 激活时视为生产部署，不输出提示 */
     private static final String PROD = "prod";
 
     /** 演示站 profile：显式对外展示形态，只告警不拦截 */

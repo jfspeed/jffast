@@ -26,15 +26,15 @@ import java.lang.annotation.Target;
  * <p>
  * <b>两套取值口径，别混</b>：
  * <ol>
- *   <li>{@code maxCount} / {@code seconds} 都留默认（{@code 0}）⇒ 走 <b>yml 注册表实例</b>
+ *   <li>{@code maxCount <= 0} 或 {@code seconds <= 0}（默认均为 {@code 0}）⇒ 走 <b>yml 注册表实例</b>
  *       （`resilience4j.ratelimiter.instances.<value>`），运维可在 yml 里调、不用改代码。
  *       全仓绝大多数用法走这条路。</li>
- *   <li>显式给了 {@code maxCount} 与 {@code seconds}（都 &gt; 0）⇒ 按注解值**就地建实例**
- *       （键为 {@code value:maxCount:seconds}），yml 同名实例对该方法不再生效。</li>
+ *   <li>{@code maxCount > 0} 且 {@code seconds > 0} ⇒ 按注解值**就地建实例**
+ *       （键为 {@code value:maxCount:seconds}），yml 同名实例对该方法不生效。</li>
  * </ol>
- * 之所以默认留 0 而不是给「10 次 / 60 秒」这类硬默认值：历史上这三个参数**切面根本没读**（死参数），
- * 一旦让默认值直接生效，全仓 44 处 `@RateLimit("default")` 会从 yml 的 100 次/秒骤降到
- * 10 次/60 秒 —— 属**静默收紧**，正常操作会被 429。因此默认值取「未指定」，让显式传值才生效。
+ * 默认值取「未指定」而不是给「10 次 / 60 秒」这类硬默认值：一旦让默认阈值直接生效，
+ * 全仓 44 处 `@RateLimit("default")` 会从 yml 的 100 次/秒骤降到
+ * 10 次/60 秒 —— 属**静默收紧**，正常操作会被 429。仅显式传值时才按注解阈值限流。
  *
  * @author jffast
  */

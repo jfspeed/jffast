@@ -116,11 +116,11 @@ public class SysFileController extends BaseController<SysFileService, SysFile> {
         if (file == null || StrUtil.isBlank(file.getUrl())) {
             // 抛业务异常（HTTP 200 + 业务码 400），由前端 blob 分支统一解析并弹出 message。
             //
-            // ⚠️ 不要"改成" HTTP 404/500：全局异常处理对 BusinessException 一律返回
+            // ⚠️ 必须保持 HTTP 200 + 业务错误码：全局异常处理对 BusinessException 一律返回
             // HTTP 200 + body.code（这是全项目约定，见 开发规范.md §11 与
             // SysUserControllerAuthorizationCodeTest），而前端 shared/src/utils/request.ts
             // 的 blob 分支正是靠「HTTP 200 + JSON 业务体」识别下载失败并弹错；
-            // 一旦改成 404，前端会走"404 不弹全局提示"分支 ⇒ 下载失败变成**零提示**。
+            // 若返回 404，前端会走"404 不弹全局提示"分支 ⇒ 下载失败变成**零提示**。
             throw new BusinessException(FileUrlSignUtil.INVALID_MESSAGE);
         }
         if (downloadMaxBytes > 0 && file.getSize() != null && file.getSize() > downloadMaxBytes) {
@@ -130,7 +130,7 @@ public class SysFileController extends BaseController<SysFileService, SysFile> {
         response.setCharacterEncoding("utf-8");
         String fileName = StrUtil.isNotBlank(file.getFileName()) ? file.getFileName() : "file";
         response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("\\+", "%20"));
-        // 流式输出：不再整文件读进 byte[]（大文件会把堆撑爆）
+        // 流式输出，避免将整个文件读入 byte[]（大文件会把堆撑爆）
         try (InputStream in = fileStorageService.open(file.getUrl());
              OutputStream out = response.getOutputStream()) {
             in.transferTo(out);

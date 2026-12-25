@@ -200,7 +200,7 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
     @Operation(summary = "获取全部用户")
     public R<List<SysUserVO>> all() {
         List<SysUser> users = service.listAll();
-        // 出参走 VO 白名单：password / salt / dataScope 等内部字段不再随响应外泄
+        // 出参走 VO 白名单：password / salt / dataScope 等内部字段不得随响应外泄
         List<SysUserVO> voList = SysUserVO.fromList(users);
         fileUrlSignService.fillAvatarUrls(voList);
         return R.success(voList);
@@ -358,7 +358,7 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
         } catch (BusinessException e) {
             return R.error(e.getCode(), e.getMessage());
         }
-        // 出参走 VO 白名单：password / salt / dataScope / role_id 等内部字段不再随响应外泄
+        // 出参走 VO 白名单：password / salt / dataScope / role_id 等内部字段不得随响应外泄
         return R.success(signedUserVO(user));
     }
 
@@ -501,9 +501,9 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
         if (!validatePasswordStrength(newPassword)) {
             return R.error("密码强度不足：需8-20位，包含大小写字母、数字和特殊字符");
         }
-        // 旧密码必须先校验：LoginPolicyProvider.validateNewPassword 会写"历史密码"，
-        // 放在旧密码校验之前的话，用户旧密码输错一次就会把这次想用的新密码记进历史，
-        // 之后再用同一个新密码会被"不可复用历史密码"直接拒绝，而它其实从未生效过。
+        // 旧密码必须先校验：LoginPolicyProvider.validateNewPassword 会写入「历史密码」；
+        // 若在旧密码校验前调用，旧密码输错也会把本次想设置的新密码记入历史，
+        // 后续使用同一新密码时会被「不可复用历史密码」拒绝，即使该密码尚未生效。
         SysUser user = service.getById(currentId);
         if (user == null) {
             return R.error(SystemErrorCode.USER_NOT_FOUND.getCode(), SystemErrorCode.USER_NOT_FOUND.getMsg());
@@ -542,7 +542,7 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
         if (manageError != null) {
             return R.error(AuthErrorCode.FORBIDDEN.getCode(), manageError);
         }
-        // 重置一律生成随机强口令，不再写入 init-password：
+        // 重置一律生成随机强口令，不写入 init-password：
         // 否则所有被重置的账号会共用同一个（可能已随仓库公开的）口令，
         // 且重置操作者未必知道该口令已在别处暴露。明文仅在本次响应中返回一次。
         String rawPassword = PasswordGenerator.generate();
@@ -814,7 +814,7 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
     /**
      * 用户 VO 出参：头像由稳定引用换发成短期签名 URL。
      *
-     * <p>换发失败时保留原值（历史裸路径或空），不抛异常——头像挂了不该让整个接口 500。
+     * <p>换发失败时保留原值（存量裸路径或空），不抛异常——头像挂了不该让整个接口 500。
      */
     private SysUserVO signedUserVO(SysUser user) {
         SysUserVO vo = SysUserVO.from(user);

@@ -70,7 +70,7 @@ public class SysRoleController extends BaseController<SysRoleService,SysRole> {
     @Operation(summary = "生成角色代码")
     public R createDictCode(String dictName) {
         // 调用方统一传 dictName（角色/字典共用该「生成代号」端点）；参数名若写成
-        // roleName，Spring 永远绑不上 -> 历史 NPE 500。拼音/兜底逻辑见 PinyinCodeUtil。
+        // roleName，Spring 无法绑定，后续取参可能触发 NPE/500。拼音/兜底逻辑见 PinyinCodeUtil。
         return R.success(PinyinCodeUtil.firstLetterCode(dictName));
     }
 

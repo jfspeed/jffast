@@ -37,16 +37,16 @@ import java.util.List;
  *   <li><b>不依赖 `jffast-system`</b>：任何服务引入本 Starter 就拥有"登记 + 调度自己的任务"的能力；</li>
  *   <li><b>SQL 保持跨库可移植</b>：不写 `NOW()`/`SYSDATE` 之类函数，时间列交给 Java 传参或数据库默认值，
  *       以便 MySQL/PostgreSQL/Oracle/达梦/人大金仓 都能跑（项目支持多数据库）；</li>
- *   <li><b>降级分两类（2026-09-24 整改）</b>：
+ *   <li><b>降级分两类</b>：
  *       <ul>
  *         <li><b>结构性错误</b>（缺表 / 缺列，如 sys_job.service_name 缺失）⇒ 永久停用，
  *             打一条可操作的错误日志，服务照常启动（否则客户升级后会直接起不来，违背"可平滑升级"）；</li>
  *         <li><b>瞬时故障</b>（连接超时 / 死锁 / 连接池耗尽…）⇒ 只进入**冷却期**（{@value #COOLDOWN_MILLIS}ms），
- *             冷却结束后自动恢复重试。⚠️ 旧实现是"任何一次读写失败就把 Store 永久置为不可用"
- *             （`available=false` 且永不复位），于是**一次瞬时抖动就让整个 JVM 的定时调度停摆到重启** —— 已修；</li>
+ *             冷却结束后自动恢复重试。不得因一次读写失败就把 Store 永久置为不可用
+ *             （{@code available=false} 且永不复位），否则一次瞬时抖动就会让整个 JVM 的定时调度停摆到重启；</li>
  *       </ul></li>
- *   <li><b>写执行日志失败只告警</b>：`sys_job_log` 写不进去绝不影响任务执行、更不会拖垮调度
- *       （旧实现里日志写失败会触发全局降级，属于最严重的自伤，已修）。</li>
+ *   <li><b>写执行日志失败只告警</b>：`sys_job_log` 写不进去绝不影响任务执行、更不会拖垮调度；
+ *       日志写失败不得触发全局降级。</li>
  * </ul>
  *
  * @author jffast
@@ -57,12 +57,12 @@ public class JdbcJobStore implements JobStore {
     private static final String COLS = "id, tenant_id, job_name, job_group, invoke_target, cron_expression, "
             + "misfire_policy, concurrent, status, service_name, remark";
 
-    /** 瞬时故障的冷却时长：冷却期内不再重试（避免刷屏），到期后自动恢复 */
+    /** 瞬时故障的冷却时长：冷却期内不重试（避免刷屏），到期后自动恢复 */
     private static final long COOLDOWN_MILLIS = 30_000L;
 
     private final JdbcTemplate jdbcTemplate;
 
-    /** 缺表/缺列等**结构性**错误：置 true 后不再重试（重试也没意义），需人工执行补丁 SQL 后重启 */
+    /** 缺表/缺列等**结构性**错误：置 true 后不重试（重试也没有意义），需人工执行补丁 SQL 后重启 */
     private volatile boolean schemaMissing = false;
 
     /** 瞬时故障的冷却截止时间（epoch millis）；到期后下次调用自动重试 */
@@ -183,7 +183,7 @@ public class JdbcJobStore implements JobStore {
                     record.getDuration());
         } catch (DataAccessException e) {
             // ⚠️ 记日志失败**只告警**，绝不降级：一条执行记录写不进去不该影响任务结果，
-            //    更不该把整个调度器停掉（旧实现这里调 degrade()，是"一条日志拖垮全调度"的自伤）。
+            //    更不能把整个调度器停掉（此处不得调用 degrade()）。
             if (!logWriteWarned) {
                 logWriteWarned = true;
                 log.warn("【定时任务】写 sys_job_log 失败：执行记录会缺失，但任务本身照常执行（相同错误不再重复提示）: {}",

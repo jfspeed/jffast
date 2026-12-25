@@ -36,8 +36,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  *
  * <p>为什么存在：菜单种子分布在多个 SQL（`system_init_data.sql` / `demo_all.sql` / `ai_knowledge.sql`），
  * 模块侧多用 {@code INSERT IGNORE} —— 两处写同一个 id 时，后导入的一方<b>整行被静默丢弃</b>，
- * 表现是「菜单永远不出现、导入也不报错」。2026-10-14 实测到三份模块菜单
- * 与核心种子撞号，只有把「跨文件 id 不重复」变成断言才防得住再次添加菜单时重演。
+ * 表现是「菜单永远不出现、导入也不报错」。把「跨文件 id 不重复」变成断言，
+ * 才能防止新增菜单时再次撞号。
  *
  * @author jffast
  */

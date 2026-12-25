@@ -153,7 +153,7 @@ public class SysNotificationRecordService extends BaseService<SysNotificationRec
             return new PageRes<>(recordPage.getTotal(), 0L, List.of());
         }
 
-        // 3. 查询关联的通知（过滤条件已下推，这里不再需要重复过滤）
+        // 3. 查询关联的通知（过滤条件已下推到 SQL，此处无需重复过滤）
         List<Long> notificationIds = records.stream()
                 .map(SysNotificationRecord::getNotificationId)
                 .distinct()
@@ -184,7 +184,7 @@ public class SysNotificationRecordService extends BaseService<SysNotificationRec
             return vo;
         }).filter(vo -> vo != null).collect(Collectors.toList());
 
-        // total 与 list 现在同源（同一组过滤条件），页脚总数与实际条数一致
+        // total 与 list 同源（同一组过滤条件），页脚总数与实际条数一致
         return new PageRes<>(recordPage.getTotal(), recordPage.getPages(), voList);
     }
 
@@ -214,8 +214,8 @@ public class SysNotificationRecordService extends BaseService<SysNotificationRec
     }
 
     public NotificationStatRes getNotificationStats(Long notificationId, String userName, Integer isRead, PageReq pageReq) {
-        // 用户名过滤同样必须下推到 SQL：原先在内存里过滤分页后的数据，
-        // 于是 total（未过滤）与 list（已过滤）不同源，页脚总数与列表对不上。
+        // 用户名过滤必须下推到 SQL：若在内存中过滤分页后的数据，
+        // total（未过滤）与 list（已过滤）会不同源，页脚总数与列表对不上。
         // 先查出匹配的用户 id，再用它约束记录查询（参数化，不拼 SQL 字符串）。
         List<Long> matchedUserIds = null;
         if (userName != null && !userName.isBlank()) {

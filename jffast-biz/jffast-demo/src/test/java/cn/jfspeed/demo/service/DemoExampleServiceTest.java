@@ -61,7 +61,7 @@ import cn.jfspeed.demo.mapper.DemoExampleMapper;
 /**
  * Service 层单元测试<b>参考模板</b>：新增模块时复制本类改名即可，覆盖最常见的四类断言。
  * <p>
- * <b>写 Service 测试前必读的三件事</b>（都是真实踩过的坑）：
+ * <b>写 Service 测试前必读的三件事</b>（Mockito 环境的实际限制）：
  * <ol>
  *   <li><b>LambdaQueryWrapper 需要实体元数据</b>：`DemoExample::getTitle` 这类 lambda 在纯
  *       Mockito 环境下解析列名会 NPE，必须先 {@code TableInfoHelper.initTableInfo}（见
@@ -92,8 +92,8 @@ class DemoExampleServiceTest {
 
     @BeforeEach
     void setUp() {
-        // 坑：@Spy + @InjectMocks 组合不会向 ServiceImpl.baseMapper 注入 mock（baseMapper can not be null）。
-        // 正确姿势：手动 new + spy，再用 ReflectionTestUtils 注入 protected 字段。
+        // @Spy + @InjectMocks 组合不会向 ServiceImpl.baseMapper 注入 mock（baseMapper can not be null）。
+        // 需手动 new + spy，再用 ReflectionTestUtils 注入 protected 字段。
         service = spy(new DemoExampleService());
         ReflectionTestUtils.setField(service, "baseMapper", demoExampleMapper);
         ReflectionTestUtils.setField(service, "demoExampleItemMapper", demoExampleItemMapper);
@@ -123,7 +123,7 @@ class DemoExampleServiceTest {
         @Test
         @DisplayName("Excel 行逐条映射，并补默认值 isDeleted=0 后批量落库")
         void mapsExcelRowsAndFillsDefaults() {
-            // 两个坑：① saveBatch 最终走批量 SqlSession，纯 Mockito 环境拦不到，
+            // 两个注意点：① saveBatch 最终走批量 SqlSession，纯 Mockito 环境拦不到，
             // 必须 stub spy 的具体实现方法；② 它返回 boolean 而非 void，用 doReturn 而不是 doNothing
             doReturn(true).when(service).saveBatch(anyList(), anyInt());
 

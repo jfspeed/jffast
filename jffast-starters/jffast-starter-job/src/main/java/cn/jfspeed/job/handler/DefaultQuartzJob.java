@@ -32,10 +32,8 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 
 /**
- * 任务执行体（Starter 内，**取代原 `jffast-system` 的 `QuartzJobExecution`**）。
- *
- * <p>与旧实现的差别：<b>执行前后包一层分布式锁</b>，并自带日志落库（经 {@link JobStore}），
- * 因此任何服务（不必依赖 `jffast-system`）都能跑自己的任务。
+ * 任务执行体：执行前后包一层分布式锁，并经 {@link JobStore} 落执行日志，
+ * 任何接入 Starter 的服务都能运行自己的任务（不依赖 `jffast-system`）。
  *
  * <p>锁的语义：
  * <ul>
@@ -67,9 +65,7 @@ public class DefaultQuartzJob extends AbstractQuartzJob {
         String lockKey = null;
         if (lock != null) {
             // ⚠️ 锁 key 必须带**计划触发时刻**：多副本的内存 Quartz 各自触发同一 tick，
-            //    只用 jobName 做 key 会漏 —— 先跑的副本执行完**立刻释放**，
-            //    慢半拍的副本随后又能抢到同一个 key 再跑一遍
-            //    （2026-09-23 双副本实测：16:10:00 出现 2 条执行记录，被 probe-jobs.ps1 抓到）。
+            //    只用 jobName 做 key 时，先跑完的副本一旦释放，慢半拍的副本仍会抢到同一 key 再跑一遍。
             //    带上 scheduledFireTime 后，同一个 tick 在所有副本上是**同一个 key** ⇒ 只有一个能抢到。
             //    并且**不主动释放**（见下方 finally 注释），让它按 TTL 自然过期。
             java.util.Date fireTime = context.getScheduledFireTime();

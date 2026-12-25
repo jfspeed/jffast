@@ -95,8 +95,8 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
     /**
      * 社交账号绑定开关（与 {@code JfFastSocialAutoConfiguration} 同一属性）。
      * <p>
-     * {@code sys_social_bind} 已并入 {@code sql/system_sql.sql}（旧版为可选脚本 social_bind.sql），
-     * 存量库可能未导入该表；开了开关也不代表表一定存在，故删号前还会探一次表存在性
+     * {@code sys_social_bind} 的建表语句位于 {@code sql/system_sql.sql}；
+     * social_bind.sql 是可选补建脚本，存量库可能未导入该表；开了开关也不代表表一定存在，故删号前还会探一次表存在性
      * （{@link SysSocialBindMapper#countSocialBindTable()}），不存在就跳过清理，避免删号 500。
      */
     @Value("${jffast.social.enabled:false}")
@@ -257,7 +257,7 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
             }
         }
 
-        // 仅更新路径发布；创建不存在「旧授权仍留在会话」的问题
+        // 仅更新用户时发布授权变更事件；创建用户不涉及既有授权会话残留。
         if (!create && (rolesChanged || deptsChanged || deptIdChanged)) {
             eventPublisher.publishEvent(new UserAuthorizationChangedEvent(user.getId()));
         }
@@ -296,8 +296,8 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
      * {@code (provider, open_id)}，行留着就永久占位——被删用户的社交账号既绑不到新账号，
      * 也无法再绑回自己，只能手工删库把行清掉。
      *
-     * <p>但该表旧版是可选脚本 {@code sql/social_bind.sql} 创建的（现并入 {@code system_sql.sql}，
-     * 存量库可能未导入）：开了 {@code jffast.social.enabled} 不等于表一定存在，表不存在时无条件 DELETE
+     * <p>该表也可由可选脚本 {@code sql/social_bind.sql} 创建；当前建表语句位于
+     * {@code system_sql.sql}，存量库可能未导入：开了 {@code jffast.social.enabled} 不等于表一定存在，表不存在时无条件 DELETE
      * 会让删号直接 500。故先探表存在性，不存在就跳过清理（此时本仓本就没有绑定数据可清）。
      */
     @Transactional(rollbackFor = Exception.class)
@@ -337,7 +337,7 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
 
     /**
      * 撤销绑定指定角色的全部用户会话：sys_user_role 与 sys_user.role_id 双源并查，
-     * 历史数据可能只写了缓存列；任一源失败不阻断另一源。
+     * 存量数据可能只写了缓存列；任一源失败不阻断另一源。
      */
     public void kickoutByRoleId(Long roleId) {
         if (roleId == null) {

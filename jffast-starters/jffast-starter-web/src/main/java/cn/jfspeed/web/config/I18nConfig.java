@@ -25,16 +25,16 @@ import java.util.Locale;
 /**
  * 国际化配置（Web 层）。
  *
- * <p><b>这里刻意不再定义 MessageSource。</b>本类原先与 {@code jffast-common} 的
- * {@code MessageSourceConfig#messageSource()} 定义了**同名 Bean**，两者都指向同一份
- * {@code classpath:messages} 资源，属于纯粹重复。当两个模块同时出现在 classpath 上
- * （本框架的用法正是如此：应用以 {@code @SpringBootApplication(scanBasePackages = "cn.jfspeed")}
- * 全包扫描，两个 {@code @Configuration} 都会被扫到），Spring 会因
+ * <p><b>这里不定义 MessageSource。</b>{@code jffast-common} 的
+ * {@code MessageSourceConfig#messageSource()} 已定义同名 Bean，两者都指向同一份
+ * {@code classpath:messages} 资源，重复定义没有收益。两个模块同时出现在 classpath 上
+ * （应用以 {@code @SpringBootApplication(scanBasePackages = "cn.jfspeed")}
+ * 全包扫描，两个 {@code @Configuration} 都会被扫到）时，Spring 会因
  * {@code allow-bean-definition-overriding=false}（Boot 2.1+ 的默认值）抛
- * {@code BeanDefinitionOverrideException}，**应用完全无法启动**。
+ * {@code BeanDefinitionOverrideException}，**应用无法启动**。
  *
- * <p>此类问题只有端到端启动实测才暴露（编译期完全看不出来，静态检查也发现不了）。
- * 保留 {@code jffast-common} 那份：它所在的模块更底层、恒在 classpath 上，且
+ * <p>该冲突在编译期与静态检查中都不可见，只能通过端到端启动验证暴露。
+ * MessageSource 保留 {@code jffast-common} 那份：它所在的模块更底层、恒在 classpath 上，且
  * {@code messages*.properties} 资源本身就放在该模块里。
  *
  * @author jffast

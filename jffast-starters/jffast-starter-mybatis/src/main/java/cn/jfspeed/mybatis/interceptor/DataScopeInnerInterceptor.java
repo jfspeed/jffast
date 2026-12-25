@@ -117,11 +117,11 @@ public class DataScopeInnerInterceptor extends JsqlParserSupport implements Inne
     /**
      * 把数据权限片段注入这条 SELECT 的**每一个可注入分支**。
      *
-     * <p>旧实现只认 {@code PlainSelect} 和顶层的 {@code SetOperationList}，其余形状一律"什么都不做"。
+     * <p>只识别 {@code PlainSelect} 和顶层的 {@code SetOperationList} 时，其余形状会"什么都不做"。
      * 而"什么都不做"在这里不是中性分支，而是<b>放行一条完全不过滤的 SQL</b>：
      * 括号包起来的 UNION 分支（{@code (select ...) union (select ...)}）在解析树里是
-     * {@code ParenthesedSelect} 而不是 {@code PlainSelect}，于是被括号包那一支查的是全表。
-     * 现在递归下钻到每个分支；仍然识别不了的形状直接拒绝查询 ——
+     * {@code ParenthesedSelect} 而不是 {@code PlainSelect}，漏掉该分支就会让它查全表。
+     * 因此递归下钻到每个分支；仍然识别不了的形状直接拒绝查询 ——
      * 与同一个类里"解析失败即拒绝"的口径一致：宁可错杀一条写得不常见的 SQL，
      * 也不能让越权数据静默流出去。
      */

@@ -52,7 +52,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 @RequestMapping("/sys/job")
 @Tag(name = "定时任务管理")
 // 与 SysJobService 同一开关：jffast.job.enabled=false 时本 Controller 一起缺席，
-// 避免"关掉定时任务能力"却因缺少 Starter 的 Bean 而导致服务启动失败（旧实现有这个坑）。
+// 避免关闭定时任务能力后仍因缺少 Starter Bean 导致服务启动失败。
 /**
  * @author jffast
  */
@@ -164,10 +164,7 @@ public class SysJobController extends BaseController<SysJobService, SysJob> {
 
     // 任务执行日志的分页查询统一由 SysJobLogController 提供：
     //   GET /sys/job/log/page  —— 对应前端 jobLog 的 createCrud('/sys/job/log')
-    // 此处曾另有一个 @GetMapping("/log/page") 的重复实现，两个控制器映射到**同一路径**
+    // 不要在本控制器重复声明 /log/page：两个控制器会映射到**同一路径**
     // （/sys/job + /log/page 与 /sys/job/log + /page 完全相同），
-    // 导致 Spring 启动时抛 "Ambiguous mapping. Cannot map 'sysJobLogController' ...
-    // to {GET [/sys/job/log/page]}: There is already 'sysJobController' bean method ... mapped"，
-    // **应用完全无法启动**（运行时才暴露，编译期完全看不出来）。
-    // 该重复实现无人调用（前端用的是 SysJobLogController 那条），故删除。
+    // Spring 启动时会抛出 Ambiguous mapping，导致应用无法启动；该问题只能在运行时暴露。
 }

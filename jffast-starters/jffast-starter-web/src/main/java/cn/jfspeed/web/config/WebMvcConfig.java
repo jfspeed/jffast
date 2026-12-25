@@ -47,7 +47,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     /**
      * 本地文件存储根目录，与 {@code FileStorageProperties} 的 {@code jffast.file.storage.local.path}
      * （默认 {@code upload}）保持一致。文件读取统一走受控下载 / 签名直显，
-     * {@code /upload/**} 静态映射已下线，不再按该前缀对外提供文件。
+     * 不提供 {@code /upload/**} 静态映射，该前缀不对外暴露文件。
      */
     @org.springframework.beans.factory.annotation.Value("${jffast.file.storage.local.path:upload}")
     private String uploadBasePath;
@@ -74,15 +74,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        // ⚠️ 本地文件存储访问映射（/upload/**）**已删除**。
+        // ⚠️ 不注册本地文件存储访问映射（/upload/**）。
         //
         // 原因：静态资源映射直出磁盘，且不带任何归属校验——只要拿到路径就能读，
-        // 登录即可读任意路径（审计 P3-9 / H-4）。现在文件读取统一收口到
+        // 登录即可读任意路径。文件读取统一收口到
         // /sys/file/view/{id}?ticket=...（签名直显）与 /sys/file/download/{id}（受控下载），
-        // 两者都经过归属 + 租户校验；静态映射保留会让归属模型形同虚设。
+        // 两者都经过归属 + 租户校验；保留静态映射会让归属模型形同虚设。
         //
         // 需要外部分享文件时请调 GET /sys/file/signed-url/{id} 换发短期签名 URL。
-        /** 历史 Knife4j 入口占位（当前无 knife4j 静态资源，404；官方适配 Boot 4 后回切时恢复） */
+        /** Knife4j 入口占位：当前无 knife4j 静态资源，访问返回 404；官方适配 Boot 4 后在此恢复 */
         registry.addResourceHandler("/doc.html").addResourceLocations("classpath:/META-INF/resources/");
         /** 公共部分内容 */
         registry.addResourceHandler("/webjars/**").addResourceLocations("classpath:/META-INF/resources/webjars/");
@@ -97,8 +97,8 @@ public class WebMvcConfig implements WebMvcConfigurer {
      * </ul>
      * 与 {@code LocalFileStorageService} 的上传扩展名拒绝共同构成两层防护。
      *
-     * <p>挂载路径从 {@code /upload/*} 改为 {@code /sys/file/view/*}（静态映射已删，
-     * 直显只剩这条有校验的入口）。
+     * <p>文件直显挂载在 {@code /sys/file/view/*}：不注册 {@code /upload/*} 静态映射，
+     * 直显只有这条带归属与租户校验的入口。
      */
     @Bean
     public FilterRegistrationBean<Filter> uploadSecurityHeaderFilter() {
@@ -143,18 +143,17 @@ public class WebMvcConfig implements WebMvcConfigurer {
         return new CorsFilter(source);
     }
 
-    // 说明：此处原先还有一个 `addCorsMappings(CorsRegistry)`，已删除。
-    // 它与上面的 corsFilter 是**两套并存**的 CORS 配置，且允许来源硬编码为 localhost——
-    // 即使按文档把 jffast.web.cors.allowed-origin-patterns 改成生产域名，那条硬编码规则
-    // 仍会把来源限制在 localhost，导致「配置改了却不生效」。统一由 corsFilter + 配置项处理。
+    // 不通过 addCorsMappings(CorsRegistry) 配置 CORS：
+    // 那套机制与上面的 corsFilter 并存时，允许来源会硬编码为 localhost——
+    // 即使 jffast.web.cors.allowed-origin-patterns 配置为生产域名，硬编码规则
+    // 仍会把来源限制在 localhost，导致「配置改了却不生效」。CORS 统一由 corsFilter + 配置项处理。
 
-    // 说明：此处原先有一个 `@Bean public LoginUtil loginUtil()`，已删除。
-    // LoginUtil 是**纯静态工具类**（全仓没有任何地方注入或实例调用它，全是 LoginUtil.xxx()），
-    // 注册成 Bean 毫无意义，却会带来一个致命副作用：LoginUtil 的字节码 catch 子句引用了
-    // cn.dev33.satoken.exception.SaTokenContextException，而 sa-token-core 在本 starter 里是
-    // provided —— 于是「引入本 starter 但没引 Sa-Token」的应用会在创建这个 Bean 时
-    // 抛 NoClassDefFoundError: cn/dev33/satoken/exception/SaTokenContextException，整个应用起不来。
-    // （2026-09-21 运行时验收实测：修掉 GlobalExceptionConfig 后紧接着就撞上这一处。）
+    // 不注册 `@Bean public LoginUtil loginUtil()`：LoginUtil 是**纯静态工具类**
+    // （全仓没有注入或实例调用，全部以 LoginUtil.xxx() 静态方式使用），注册成 Bean 没有意义；
+    // 且 LoginUtil 字节码的 catch 子句引用 cn.dev33.satoken.exception.SaTokenContextException，
+    // 而 sa-token-core 在本 starter 中是 provided ——「引入本 starter 但未引入 Sa-Token」的应用
+    // 若创建该 Bean，会抛 NoClassDefFoundError: cn/dev33/satoken/exception/SaTokenContextException，
+    // 导致整个应用无法启动。
 
     @Bean
     public IdGeneratorOptions initIDGen() {

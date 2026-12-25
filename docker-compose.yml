@@ -11,7 +11,7 @@ version: '3.8'
 #   2. 等待 MySQL 启动（约 10 秒）
 #   3. 导入 SQL（口令为统一测试填充值 test1234）：
 #        ⚠️ 导入顺序与清单以 README.md「初始化数据库」一节为**唯一权威**，此处不复制清单
-#           （复制即产生第二事实源，此前就漏过 sys_post / sys_task / sys_file 三份）。
+#           （复制即产生第二事实源，会与 README 清单漂移）。
 #           其中 flowable_schema/flowable_mysql_all.sql **必须导入**（工作流引擎启动需要
 #           act_ge_property 等表，缺失会直接启动失败），不是「用到工作流才导入」。
 #           命令形态：

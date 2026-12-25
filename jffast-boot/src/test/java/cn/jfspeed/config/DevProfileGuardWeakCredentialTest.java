@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * {@link DevProfileGuard} 弱口令 fail-fast 判定逻辑的回归测试。
  *
- * <p>守护的是一条真实事故链：随仓库公开的默认口令 {@code test1234} 被搬到**远程**数据库 /
+ * <p>守护的风险链：随仓库公开的默认口令 {@code test1234} 被搬到**远程**数据库 /
  * Redis 上 —— 本机开发时它只是"方便"，一旦指向公网服务，它就是"人人可用的后门"。
  * 因此判据必须是「弱口令 **且** 远程端点」两个条件同时成立，单条任一都不该拦。
  */

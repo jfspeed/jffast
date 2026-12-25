@@ -34,7 +34,7 @@ import static org.junit.jupiter.api.Assertions.*;
 /**
  * WebSocket 握手拦截器测试：子协议回显与 token 解析。
  *
- * <p>锁定修复：客户端声明 {@code jffast-token.<token>} 子协议时，服务端必须在响应头回显该子协议，
+ * <p>契约：客户端声明 {@code jffast-token.<token>} 子协议时，服务端必须在响应头回显该子协议，
  * 否则浏览器按 WHATWG 规范判定握手失败，前端降级 {@code ?token=} 导致 token 落入 URL/访问日志。
  *
  * @author jffast

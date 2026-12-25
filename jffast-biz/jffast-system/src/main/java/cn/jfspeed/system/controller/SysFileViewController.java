@@ -45,8 +45,8 @@ import java.io.OutputStream;
  * <p>{@code GET /sys/file/view/{id}?ticket=...}
  *
  * <p><b>为什么需要匿名</b>：{@code <img src>} / {@code <t-avatar>} 这类场景无法携带
- * Authorization 头；此前靠「/upload/** 静态映射」直出，等于「拿到路径就能读」。
- * 现在改为：服务端签发短期票据，浏览器凭票据直显，票据本身即凭据。
+ * Authorization 头；文件不提供「/upload/**」静态直通，否则拿到路径即可读取。
+ * 服务端签发短期票据，浏览器凭票据直显，票据本身即凭据。
  *
  * <p><b>校验链</b>（任一不通过都统一「文件不存在或已清理」，不区分原因，防枚举）：
  * <ol>

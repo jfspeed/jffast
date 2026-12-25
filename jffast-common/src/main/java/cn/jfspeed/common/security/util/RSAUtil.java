@@ -139,7 +139,7 @@ public class RSAUtil {
     }
 
     /**
-     * PKCS1 v1.5 解密（遗留方法，当前零消费方）。
+     * PKCS1 v1.5 解密（兼容保留，当前零调用方）。
      * <p>⚠️ 与登录密码前端加密（OAEP）不配套——登录密码一律走
      * {@link #decryptPwdWithTimestamp(String)}，勿把密码密文传进本方法。
      */
@@ -187,9 +187,8 @@ public class RSAUtil {
      * 前端加密时拼上时间戳（见 shared/src/utils/crypto.js 的 encryptPassword / rsaEncrypt），
      * 服务端解密后校验其新鲜度。加密算法为 RSA-OAEP（SHA-256 摘要 + MGF1-SHA1，显式参数，
      * 与前端 node-forge 逐一对齐）；载荷 UTF-8 字节数上限 190（2048 位密钥 + OAEP-SHA256
-     * 的明文上限 = 256 - 2×32 - 2），前端 crypto.js 有同口径守卫。目的与历史一致：
-     * PKCS#1 v1.5 是确定性加密、可无限期重放，时间戳把重放窗口收敛到几分钟；
-     * OAEP 同时消除 Bleichenbacher 填充预言攻击面。
+     * 的明文上限 = 256 - 2×32 - 2），前端 crypto.js 有同口径守卫。时间戳用于收敛重放窗口：
+     * PKCS#1 v1.5 是确定性加密、可无限期重放；OAEP 同时消除 Bleichenbacher 填充预言攻击面。
      *
      * @param encryptPwd 前端用公钥加密后的密码密文
      * @return 明文密码

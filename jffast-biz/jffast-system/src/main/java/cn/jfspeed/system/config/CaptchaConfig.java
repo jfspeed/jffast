@@ -31,13 +31,13 @@ import org.springframework.context.annotation.Configuration;
 /**
  * 登录滑块验证码（tianai-captcha）装配配置。
  *
- * <p>不用官方 springboot-starter：它基于 Spring Boot 2.2 的 {@code spring.factories}
- * 自动配置，在 Spring Boot 4 已不再生效。这里用 core 库的 {@link TACBuilder} 手动装配，
+ * <p>官方 springboot-starter 基于 Spring Boot 2.2 的 {@code spring.factories}
+ * 自动配置，在 Spring Boot 4 下不生效；这里使用 core 库的 {@link TACBuilder} 手动装配，
  * 得到线程安全的 {@link ImageCaptchaApplication} 单例。
  *
  * <p>缓存用 {@link LocalCacheStore}（本地 LRU + TTL），Base 单实例部署足够；
  * 多实例（Pro/Cloud）部署时 gen 与 check 可能落到不同实例，届时可覆写本 Bean 换 Redis CacheStore
- * ——这是有意留的扩展点（{@code @ConditionalOnMissingBean}），本轮不实现 Redis 版。
+ * ——这是有意留的扩展点（{@code @ConditionalOnMissingBean}），当前不提供 Redis 实现。
  *
  * <p>开关 {@code jffast.captcha.slider-enabled}：默认开启（matchIfMissing=true），
  * 设为 false 时本 Bean 不装配，登录逻辑据此回落纯图片验证码。

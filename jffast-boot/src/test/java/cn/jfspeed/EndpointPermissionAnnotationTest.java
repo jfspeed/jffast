@@ -105,7 +105,7 @@ class EndpointPermissionAnnotationTest {
         // ---- 已验签的服务间内部调用 ----
         // Sa-Token 注解鉴权必须先有登录会话，而服务间内部调用按设计没有会话；这些端点由
         // SaInterceptor 的 checkLogin（未登录直连 = 401）+ 内部共享密钥验签（伪造头验签不过
-        // 同样落回匿名）双层把关，属「内部接口不由注解授权、改按验签层把关」的正规形态。
+        // 同样落回匿名）双层把关，属「内部接口不由注解授权、由验签层把关」的正规形态。
         // 带注解会让内部调用恒 401。
         WHITELIST.put("SysDashboardInnerController#*",
                 "服务间内部端点（数据口径 = SysDashboardController 的带注解版本）：路径在 /internal/**（网关不路由），"

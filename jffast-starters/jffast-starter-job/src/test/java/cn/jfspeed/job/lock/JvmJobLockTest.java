@@ -26,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * JVM 内任务互斥锁单元测试。
  * <p>
  * 重点关注 token 唯一性：同一毫秒内的两次抢锁必须拿到不同 token，
- * 否则第二次触发会误判「抢锁成功」（2026-09-24 评审缺陷的回归防线）。
+ * 否则第二次触发会误判「抢锁成功」。
  *
  * @author jffast
  */

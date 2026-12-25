@@ -42,7 +42,7 @@
             <optional>true</optional>
         </dependency>
         <!-- 多副本防重复执行用的 Redis 锁；同样 optional，
-             没有 Redis 时退化（不装配 JobLock，执行时不加锁，与本 Starter 改造前行为一致）。 -->
+             没有 Redis 时退化（不装配 JobLock，执行时不加锁）。 -->
         <dependency>
             <groupId>org.springframework.data</groupId>
             <artifactId>spring-data-redis</artifactId>

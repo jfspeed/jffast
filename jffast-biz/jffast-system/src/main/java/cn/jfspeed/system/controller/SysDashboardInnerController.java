@@ -44,24 +44,23 @@ import java.util.Map;
  *
  * <h3>为什么这里没有 {@code @SaCheckPermission}</h3>
  * Sa-Token 的注解鉴权要求先有登录会话，而分布式形态下的<b>服务间调用</b>（内部验签透传）
- * 按设计<b>没有</b> Sa-Token 会话。给这类目标端点加注解，会让每一次服务间调用都返回
- * 401「登录失效」——曾经踩过一次：{@code /sys/dashboard/stats} 补上注解后，
- * 内部调用被重新挡在门外。故本控制器的授权语义改由
+ * 按设计<b>没有</b> Sa-Token 会话。给这类目标端点加登录注解，会使每一次服务间调用都返回
+ * 401「登录失效」。本控制器的授权语义由
  * {@link #requireInternalOrLogPermission()} 显式补齐。
  *
  * <h3>安全边界</h3>
  * <ol>
  *   <li><b>不在浏览器可路由前缀下</b>：路径是 {@code /internal/**}，网关只路由
- *       {@code /api/sys/**} 等业务前缀 —— 浏览器经网关拿不到本控制器。此前它挂在
- *       {@code /sys/dashboard/inner/**} 下，而网关会给每个已登录用户的请求签名，
- *       「已验签内部调用」因此无法区分浏览器与服务间调用（越权读全量日志的口子）。</li>
+ *       {@code /api/sys/**} 等业务前缀 —— 浏览器经网关拿不到本控制器。若挂在
+ *       {@code /sys/dashboard/inner/**} 等业务前缀下，网关会给已登录用户的请求签名，
+ *       「已验签内部调用」无法区分浏览器与服务间调用，可能形成越权读取全量日志的风险。</li>
  *   <li><b>未登录的直连请求</b>：进入控制器之前 {@code SaInterceptor} 已经执行
  *       {@code StpUtil.checkLogin()}，直接 401。</li>
  *   <li><b>伪造 {@code X-User-Id} / {@code X-User-Sign} 的请求</b>：{@code UserContextFilter}
  *       用内部共享密钥验签，签名对不上等于匿名，与「未登录」同一条路。</li>
  *   <li><b>已验签的内部调用</b>（服务间透传）：放行。</li>
  *   <li><b>已登录的非内部调用</b>（单体直连 / 绕过网关直连服务端口）：按浏览器侧同口径
- *       校验超管角色或 {@code system:log:view} 权限，不再「登录即可读全量日志」。</li>
+ *       校验超管角色或 {@code system:log:view} 权限；仅登录不足以读取全量日志。</li>
  * </ol>
  *
  * @author jffast

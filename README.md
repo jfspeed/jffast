@@ -3,16 +3,12 @@
 > 极速开发，如风而至 —— 基于 Spring Boot 的一站式后台管理框架
 
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-brightgreen)
-
 ![JDK](https://img.shields.io/badge/JDK-21-orange)
-
 ![MyBatis-Plus](https://img.shields.io/badge/MyBatis%20Plus-3.5.16-blue)
-
 ![Sa-Token](https://img.shields.io/badge/Sa--Token-1.46.0-red)
-
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue)
 
-[快速开始](#快速开始) · [功能特性](#功能特性) · [模块说明](#模块说明) · [配置指南](#配置指南) · [部署指南](deploy/README.md) · [开发规范](docs/开发规范.md)
+[快速上手](docs/quickstart.md) · [快速开始](#-快速开始) · [功能特性](#-功能特性) · [模块说明](#-模块说明) · [配置指南](#-配置指南) · [开发示例](#-开发示例) · [部署指南](deploy/README.md) · [开发规范](docs/开发规范.md)
 
 ---
 
@@ -45,7 +41,7 @@
 | 代码生成             |    ✅ 开源版内置   |      ✅ 开源版内置      |     ✅ 开源版内置    |    ✅ 开源版内置   |      ✅ 低代码      |
 | 前端框架             | TDesign Vue3 |    Element Plus   |  Element Plus  | Element Plus | Ant Design Vue3 |
 
-¹ RuoYi-Vue master 分支已升级 Spring Boot 4.x，同时维护 2.x/3.x 分支；² JeecgBoot 主分支仍为 Spring Boot 2.x，3.x 为独立分支；³ RuoYi 原版无多租户，Plus 版才有；⁴ JeecgBoot 开源版可商用，但存在商业版分支及授权限制；⁵ 本开源版已内建部分多租户基础能力：`sys_tenant` 表结构与 `jffast.mybatis.tenant.*` 配置位、`TenantScopeBridge` 租户上下文桥接基础设施，以及通知模板（`sys_notification_template`）与异步任务 / 执行日志（`sys_task`）按 `tenant_id` 落库隔离；完整的运行时字段隔离拦截器（`TenantLineInnerInterceptor`）与多租户策略仍需自行实现或由商业版提供。
+¹ RuoYi-Vue master 分支已升级 Spring Boot 4.x，同时维护 2.x/3.x 分支；² JeecgBoot 主分支仍为 Spring Boot 2.x，3.x 为独立分支；³ RuoYi 原版无多租户，Plus 版才有；⁴ JeecgBoot 开源版可商用，但存在商业版分支及授权限制；⁵ 本开源版已内建部分多租户基础能力：`sys_tenant` 表结构与 `jffast.mybatis.tenant.*` 配置位、`TenantScopeBridge` 租户上下文桥接基础设施，以及通知模板（`sys_notification_template`）与异步任务 / 执行日志（`sys_task`）按 `tenant_id` 落库隔离；完整的运行时字段隔离拦截器（`TenantLineInnerInterceptor`）与多租户策略需自行实现。
 
 ---
 
@@ -105,14 +101,17 @@
 - ✅ **系统监控** — JVM/OS/磁盘实时监控接口
 - ✅ **缓存管理** — Redis 信息查看、缓存键值管理
 
-> **关于验证码**：登录验证码按失败次数自动启用——同一账号连续输错 2 次后，登录页自动出现图形验证码（`/sys/needCaptcha` 判定 + `/sys/getCode` 取图），无需额外配置。
->
-> **文件存储已知限制（jffast-starter-file）**：本地存储上传路径强制追加时间戳子目录（落盘路径不可精确预测，需要确定性路径请自建 `XxxFileService`）；`delete()` 仅支持单文件；本地存储根目录 `jffast.file.storage.local.path` 决定上传根与文件读取路径。
-> **文件读取安全边界（2026-11-09 起）**：`/upload/**` 静态直读已**整个下线**。所有上传统一登记 `sys_file`（fail-closed：登记失败即删除已落盘文件），读取侧并存两种受控方式——管理页受控下载 `GET /sys/file/download/{id}`（登录 + 归属校验）与图片直显签名 URL `GET /sys/file/view/{token}`（短期 HMAC 签名，TTL 900s，匿名白名单）。文件引用统一用稳定引用 `file:{id}`，前端经 `/sys/file/signed-url/{id}` 换发签名地址。拿到旧路径 URL 不再能读文件。
->
-> **数据权限 / 社交账号绑定边界（Base）**：Base 内置 **5 级**数据权限（全部 / 本级及下 / 本级 / 仅本人 / 自定义，`@DataPermission` 注解触发；拦截器由 `jffast.mybatis.data-scope.enabled` 控制，缺省即装配）与 GitHub/Gitee/Microsoft 个人 OAuth2 **账号绑定**（授权跳转 / 回调 / 绑定 / 解绑已内置；本框架不提供「凭社交账号直接登录」——那一步需要你在绑定关系之上自行签发会话）。
->
-> **异步任务结果文件（单实例）**：导入导出任务的中间文件写在**文件存储根之外**的工作目录 `./task-files`（`jffast.system.task.file-dir`，可经 `JFFAST_TASK_FILE_DIR` 覆盖）——虽然存储根已不再静态映射，把敏感产物与业务上传混放仍会让文件管理页/归属审计暴露它们；保持根外独立目录，读取只经 `/sys/task/download/{id}`（登录 + 归属校验）。配错会启动失败。任务归属按 `create_by` 隔离。默认形态只适用于**单实例**：多实例部署必须把该目录挂成共享卷或改用对象存储，否则在另一实例下载会返回「文件不存在或已清理」。
+**工作流**：`jffast-starter-flowable` 由 `jffast.flow.enabled` 开关控制（默认开启）；能力、表结构、接口与配置见 [`docs/flowable.md`](docs/flowable.md)。
+
+**关于验证码**：登录验证码按失败次数自动启用——同一账号连续输错 2 次后，登录页自动出现图形验证码（`/sys/needCaptcha` 判定 + `/sys/getCode` 取图），无需额外配置。
+
+**文件存储已知限制（`jffast-starter-file`）**：本地存储上传路径强制追加时间戳子目录（落盘路径不可精确预测，需要确定性路径请自建 `XxxFileService`）；`delete()` 仅支持单文件；本地存储根目录 `jffast.file.storage.local.path` 决定上传根与文件读取路径。
+
+**文件访问边界**：`/upload/**` 不提供静态直读。所有上传统一登记 `sys_file`（fail-closed：登记失败即删除已落盘文件），读取只有两种受控方式——管理页受控下载 `GET /sys/file/download/{id}`（登录 + 归属校验）与图片直显签名 URL `GET /sys/file/view/{token}`（短期 HMAC 签名，TTL 900s，匿名白名单）。文件引用统一用稳定引用 `file:{id}`，前端经 `/sys/file/signed-url/{id}` 换发签名地址。
+
+**数据权限 / 社交账号绑定边界（Base）**：Base 内置 **5 级**数据权限（全部 / 本级及下 / 本级 / 仅本人 / 自定义，`@DataPermission` 注解触发；拦截器由 `jffast.mybatis.data-scope.enabled` 控制，缺省即装配）与 GitHub/Gitee/Microsoft 个人 OAuth2 **账号绑定**（授权跳转 / 回调 / 绑定 / 解绑已内置；本框架不提供「凭社交账号直接登录」——那一步需要你在绑定关系之上自行签发会话）。
+
+**异步任务结果文件（单实例）**：导入导出任务的中间文件写在**文件存储根之外**的工作目录 `./task-files`（`jffast.system.task.file-dir`，可经 `JFFAST_TASK_FILE_DIR` 覆盖）——存储根不对外静态映射，但把敏感产物与业务上传混放仍会让文件管理页/归属审计暴露它们；保持根外独立目录，读取只经 `/sys/task/download/{id}`（登录 + 归属校验）。配错会启动失败。任务归属按 `create_by` 隔离。默认形态只适用于**单实例**：多实例部署必须把该目录挂成共享卷或改用对象存储，否则在另一实例下载会返回「文件不存在或已清理」。
 
 ### 前端功能
 
@@ -129,7 +128,6 @@
 - ✅ **面包屑** — 路由面包屑
 
 ---
-
 
 ## 🧩 模块说明
 
@@ -178,10 +176,10 @@ jffast/
 │   │   ├── Flowable 8 引擎        BPMN 2.0 流程引擎
 │   │   ├── FlowService            门面封装 Repository/Runtime/Task/History
 │   │   └── AssigneeResolver       审批人解析 SPI 接口
-│   └── jffast-starter-social/     社交账号绑定 Starter
-│       └── OAuth2                GitHub/Gitee/Microsoft 第三方账号绑定（授权/回调/绑定，不含直接登录）
-│   └── jffast-starter-oauth2-client/  OAuth2 客户端 Starter
-│       └── 调用第三方                client_credentials/authorization_code + 内置 GitHub/Gitee/Microsoft
+│   ├── jffast-starter-social/     社交账号绑定 Starter
+│   │   └── OAuth2                GitHub/Gitee/Microsoft 第三方账号绑定（授权/回调/绑定，不含直接登录）
+│   ├── jffast-starter-oauth2-client/  OAuth2 客户端 Starter
+│   │   └── 调用第三方                client_credentials/authorization_code + 内置 GitHub/Gitee/Microsoft
 │   └── jffast-starter-demo-mode/  演示模式 Starter
 │       └── DB 写短路 + 文件/任务副作用拦截（jffast.demo-mode.enabled，默认关闭）
 ├── jffast-biz/                业务模块聚合模块
@@ -206,12 +204,15 @@ jffast/
 │       ├── AiConversation          对话与消息
 │       └── （仅存储管理，不含大模型调用）
 ├── jffast-boot/                   可运行应用
+├── deploy/                        部署与初始化（InitDb.java、compose、Helm、init.sh）
 └── sql/                           SQL 脚本
 ```
 
 ---
 
 ## 🚀 快速开始
+
+> 第一次上手直接看 **[docs/quickstart.md](docs/quickstart.md)**：本地脚本 / Docker 两条路径、默认账号、常见问题一页讲清。下面是速查版。
 
 ### 环境要求
 
@@ -223,35 +224,35 @@ jffast/
 | Redis   | 7.0+   |
 | Node.js | 22.22.1+（推荐 24 LTS） |
 
-### 1. 克隆项目
+### 1. 本地一键启动
 
 ```bash
 git clone https://github.com/jfspeed/jffast.git
 cd jffast
-```
 
-### 1.5 快速体验（Docker，可选）
-
-如已安装 Docker，可一键启动 MySQL + Redis，免去本地安装：
-
-```bash
+# 1）起 MySQL + Redis（已自备可跳过；容器默认 root/test1234、库 jffast）
 docker compose up -d
-# 等待约 10 秒后，按下方「2. 初始化数据库」的顺序导入 SQL（此处不重复列举，避免两处清单漂移）
+
+# 2）初始化数据库（JDK 21 直接运行单文件源码，免编译）
+java deploy/InitDb.java
+
+# 3）编译并启动后端（默认 profile=dev）
+mvn clean install -DskipTests
+cd jffast-boot && mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-> 之后可直接跳到「4. 编译运行」步骤，环境变量使用默认值即可（MYSQL_HOST=127.0.0.1, MYSQL_USER=root, MYSQL_PASSWORD=test1234, REDIS_HOST=127.0.0.1, REDIS_PASSWORD=test1234）。
->
-> **生产部署**：后端镜像 `jffast-boot` 与前端镜像 `jffast-web` 是两个独立镜像（前端在 jffast-ui 仓库构建）。
-> Docker 单容器、Docker Compose 全量编排、Kubernetes + Helm Chart、K8s 原生 Manifests、
-> 「只取镜像自己写编排」五种方式见 [部署指南](deploy/README.md)。
+前端另 clone `jffast-ui` 到同级目录后 `npm ci && npm run dev`（见 [jffast-ui](https://github.com/jfspeed/jffast-ui)）。
 
-### 2. 初始化数据库
+**`deploy/InitDb.java` 的前提与行为**：
 
-下面 5 条 `SOURCE` 行按顺序导入：前 3 条必选，后 2 条（`--` 注释）是可选模块，不需要可保持注释。
+- 前提：JDK 21；能访问 Maven 仓库（首次自动下载 `mysql-connector-j` 到 `~/.jffast/lib/`）或本机已有驱动（`-cp` / `--driver-jar` / `JFFAST_MYSQL_JDBC_JAR` / `deploy/lib/` / `~/.m2`）。
+- 默认连接 `127.0.0.1:3306`（`root` / `test1234`，库 `jffast`，不存在则自动建 utf8mb4 库）；可用 `--host/--port/--user/--password/--db` 或环境变量 `MYSQL_*` 覆盖；`--with-demo` / `--with-ai` 追加可选模块脚本。
+- 库中已有表时拒绝执行（Flowable 建表脚本非幂等）；需要重来时先手动 `DROP DATABASE` 或换 `--db`。
+- 不想用脚本或拿不到驱动：改用 Docker 全栈，或用 `mysql --default-character-set=utf8mb4` 按下方清单逐个导入（详见 [docs/quickstart.md](docs/quickstart.md)）。
 
-> **字符集**：`mysql` 客户端默认按 latin1 解释输入。导入任何带中文的种子前，先在同一会话执行
-> `SET NAMES utf8mb4;`（或启动客户端时加 `--default-character-set=utf8mb4`），否则中文菜单名会被
-> 双重编码成 `å·¥ä½œæµ…` 这类乱码。Docker Compose 的首启播种已由 `deploy/seed-sql.sh` 显式固定 utf8mb4。
+### 2. 初始化数据库（手工导入清单）
+
+不用脚本时，下面 5 条 `SOURCE` 行按行序导入：前 3 条必选，后 2 条（`--` 注释）是可选模块，不需要可保持注释。
 
 ```sql
 -- 固定会话字符集（避免中文种子双重编码）
@@ -266,7 +267,7 @@ SOURCE sql/system_sql.sql;
 -- Flowable 工作流引擎表（必须在首次启动前导入；逐条 create table，非幂等，引擎已建过表的库不要再导）
 SOURCE sql/flowable_schema/flowable_mysql_all.sql;
 
--- 初始数据：默认账号 admin、菜单、角色、字典、通知模板、流程分类等（初始密码见下方「安全提示」）
+-- 初始数据：默认账号 admin、菜单、角色、字典、通知模板、流程分类等
 SOURCE sql/system_init_data.sql;
 
 -- 示例模块：表 + 菜单 + 示例定时任务（可选，默认不执行；需要示例模块时去掉注释）
@@ -276,85 +277,48 @@ SOURCE sql/system_init_data.sql;
 -- SOURCE sql/ai_knowledge.sql;
 ```
 
-> `flowable_schema/flowable_mysql_all.sql` 为什么不能省：工作流引擎启动即初始化，而它判断「schema 已存在」时
-> **忽略当前库** —— 同一 MySQL 实例里任意库有 `ACT_GE_PROPERTY` 就走 `upgrade` 分支，本库缺表即以
-> `Table 'xxx.act_ge_property' doesn't exist` 启动失败，与是否真用到工作流无关。
-
-### 3. 修改配置
-
-配置通过环境变量注入，编辑 `jffast-boot/src/main/resources/application-dev.yml` 可查看支持的变量：
-
-| 环境变量              | 说明            | 默认值       |
-| ----------------- | ------------- | --------- |
-| `MYSQL_HOST`      | MySQL 主机      | 127.0.0.1 |
-| `MYSQL_PORT`      | MySQL 端口      | 3306      |
-| `MYSQL_DB`        | 数据库名          | jffast   |
-| `MYSQL_USER`      | 数据库用户名        | root      |
-| `MYSQL_PASSWORD`  | 数据库密码         | test1234  |
-| `REDIS_HOST`      | Redis 主机      | 127.0.0.1 |
-| `REDIS_PORT`      | Redis 端口      | 6379      |
-| `REDIS_PASSWORD`  | Redis 密码      | test1234  |
-| `RSA_PRIVATE_KEY` | RSA 私钥（密码解密用） | dev 自动生成；prod 必填 |
-| `RSA_PUBLIC_KEY`  | RSA 公钥（前端加密用） | dev 自动生成；prod 必填 |
-
-> **关于 RSA 密钥对（登录密码加密传输）**：
+> **字符集**：`mysql` 客户端默认按 latin1 解释输入。导入任何带中文的种子前，先在同一会话执行 `SET NAMES utf8mb4;`（或启动客户端时加 `--default-character-set=utf8mb4`），否则中文菜单名会被双重编码成 `å·¥ä½œæµ…` 这类乱码。`deploy/InitDb.java` 与 Docker 首启播种（`deploy/seed-sql.sh`）均已固定 utf8mb4。
 >
-> - 仓库**不存放任何密钥字面量**：dev / test 未配置时由 `RsaKeyInitializer` 在启动时自动生成一次性密钥对（打印 WARN，密钥只存在于进程内存）
-> - 前端公钥通过 `GET /sys/rsaPublicKey` 动态下发，无需手工同步
-> - ⚠️ **生产环境必须显式注入**：多实例部署时各实例密钥必须一致，否则登录请求打到不同实例会解密失败
-> - 生成方式：运行 `cn.jfspeed.common.security.util.RsaKeyGenerator` 的 main 方法，或调用 `RSAUtil.initKey()`
-> - 私钥注入后端 `RSA_PRIVATE_KEY`，公钥同步到前端：开发写 `.env.development`，生产构建用 `VITE_RSA_PUBLIC_KEY=<公钥> npm run build` 或 `.env.release.local`（前端仓库不提供 `.env.production`，`npm run build` 走 `--mode release`）
+> **Flowable 表不能省、且要在首次启动前导入**：工作流引擎启动即初始化，而它判断「schema 已存在」时**忽略当前库**——同一 MySQL 实例里任意库有 `ACT_GE_PROPERTY` 就走 `upgrade` 分支，本库缺表即以 `Table 'xxx.act_ge_property' doesn't exist` 启动失败，与是否真用到工作流无关。
 
-### 4. 编译运行
+### 3. 编译运行
 
 ```bash
 mvn clean install -DskipTests
 cd jffast-boot
-# 必须激活 dev profile：数据源 / Redis 等配置仅在 application-dev.yml 中
 mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
-> ⚠️ **profile 的唯一真相**：`spring.profiles.default=dev` ⇒ **未显式指定 profile 时自动激活 dev**，
-> 所以上面的 `mvn spring-boot:run` 不带 profile 也能直接跑（数据源、Redis 等连接配置全部位于 `application-dev.yml`）。
-> 显式写法更稳妥，推荐照写：`mvn spring-boot:run -Dspring-boot.run.profiles=dev`，
-> 或 `java -jar target/jffast-boot.jar --spring.profiles.active=dev`。
+> **profile**：`spring.profiles.default=dev`，不显式指定时自动激活 dev（数据源、Redis 等连接配置全部位于 `application-dev.yml`）；显式写法更稳妥：`mvn spring-boot:run -Dspring-boot.run.profiles=dev`，或 `java -jar target/jffast-boot.jar --spring.profiles.active=dev`。
 >
-> ⚠️ **dev 是开发态，不是部署态**：dev 下 admin 初始口令是随仓库公开的测试值、Swagger 默认开放、
-> 数据源与 Redis 走本机默认值。**生产部署必须显式设置 `SPRING_PROFILES_ACTIVE=prod`**：
-> prod 的 `application-prod.yml` 中 `RSA_PRIVATE_KEY` / `JFFAST_INIT_PASSWORD` / `MYSQL_PASSWORD` /
-> `REDIS_PASSWORD` 均为必填（缺失即启动失败）。以 dev 启动时，启动日志会打印一段告警横幅逐条列出上述暴露项
-> （`DevProfileGuard`），别把它忽略掉。
+> **dev 是开发态，不是部署态**：dev 下 admin 初始口令是随仓库公开的测试值、Swagger 默认开放、数据源与 Redis 走本机默认值。**生产部署必须显式设置 `SPRING_PROFILES_ACTIVE=prod`**：`application-prod.yml` 中 `RSA_PRIVATE_KEY` / `JFFAST_INIT_PASSWORD` / `MYSQL_PASSWORD` / `REDIS_PASSWORD` 均为必填（缺失即启动失败）。以 dev 启动时，启动日志会打印一段告警横幅逐条列出上述暴露项（`DevProfileGuard`）。
+>
+> **Docker 场景同理**：`Dockerfile` 的 ENTRYPOINT 会校验 `SPRING_PROFILES_ACTIVE`，未传即立即退出（fail-fast）：`docker run -e SPRING_PROFILES_ACTIVE=prod ...`。详见 [部署指南](deploy/README.md)。
 
-> **Docker 场景同理**：`Dockerfile` 的 ENTRYPOINT 会校验 `SPRING_PROFILES_ACTIVE`，未传即**立即退出**（fail-fast，避免以「无数据源」的姿态留下难以定位的堆栈）：`docker run -e SPRING_PROFILES_ACTIVE=prod ...`。prod 下 `MYSQL_HOST / MYSQL_USER / MYSQL_PASSWORD / REDIS_HOST / RSA_PRIVATE_KEY` 均为必填（`application-prod.yml` 无默认值），详见 [部署指南](deploy/README.md)。
-
-### 5. 访问
+### 4. 访问
 
 - 接口文档：<http://localhost:7200/jffast-api/swagger-ui.html>
-- 前端页面：<http://localhost:7201>（jffast-ui dev server，代理后端 /jffast-api）
-- 默认账号：admin / test1234（公开测试填充值，**登录后请立即修改**）
+- 前端页面：<http://localhost:7201>（jffast-ui dev server，代理后端 `/jffast-api`）
+- 默认账号：`admin` / `test1234`（公开测试值，**登录后请立即修改**）
 
-> ⚠️ **安全提示**：`test1234` 是随仓库公开的测试口令，**仅用于本地体验**，目的是让项目零配置即可登录。生产环境：prod profile 下 `JFFAST_INIT_PASSWORD` **必填**（缺失启动失败），且请登录后立即改密；同时务必更换 RSA 密钥对（见 [部署指南](deploy/README.md)）。如不想使用固定口令，可将 `jffast.system.init-password` 置空，系统会随机生成强口令并打印到启动日志。
-
-> **上线演示站**：`--spring.profiles.active=demo` 启动即可对外展示——增删改可操作、返回成功但不入库（详见 [`docs/demo-mode.md`](docs/demo-mode.md)）。前端构建时注入 `VITE_DEMO_MODE=true` 显示演示横幅。
-
-> **接口文档安全提示**：
+> **安全提示**：`test1234` 是随仓库公开的测试口令，**仅用于本地体验**。生产环境：prod profile 下 `JFFAST_INIT_PASSWORD` **必填**（缺失启动失败），且请登录后立即改密；同时务必更换 RSA 密钥对（见 [部署指南](deploy/README.md)）。如不想使用固定口令，可将 `jffast.system.init-password` 置空，系统会随机生成强口令并打印到启动日志。
 >
-> - 开发环境（dev）：`jffast.swagger.enabled: true`，默认开放访问
-> - 生产环境（prod）：`jffast.swagger.enabled: false`，已默认关闭文档入口，如需开启请在 `application-prod.yml` 中配置并配合网关/反向代理的访问控制
+> **演示站**：`--spring.profiles.active=demo` 启动即可对外展示——增删改可操作、返回成功但不入库（详见 [`docs/demo-mode.md`](docs/demo-mode.md)）。前端构建时注入 `VITE_DEMO_MODE=true` 显示演示横幅。
+>
+> **接口文档安全提示**：开发环境（dev）`jffast.swagger.enabled: true` 默认开放；生产环境（prod）`jffast.swagger.enabled: false` 默认关闭，如需开启请在 `application-prod.yml` 中配置并配合网关/反向代理的访问控制。
 
 ---
 
-## 🚀 部署（两种方式）
-
-两种方式选一种；更全的场景（单容器 / Compose / Helm / K8s 原生）见 [部署指南](deploy/README.md)。
+## 🚀 部署
 
 | 方式 | 适用场景 | MySQL / Redis | 你要做的 |
 | ---- | -------- | ------------- | -------- |
-| **A 容器化（一条命令）** | 新机器、快速体验、演示 | compose 自带（容器） | clone → `bash deploy/init.sh` → `docker compose up -d --build` |
-| **B 只打 jar 包** | 已有 MySQL / Redis，只想自己起进程 | 自备 | `mvn package` → 灌 SQL → `java -jar` |
+| **A 容器化（一条命令）** | 新机器、快速体验、演示 | compose 自带（容器） | 并列 clone 两仓 → `bash deploy/init.sh` → `docker compose up -d --build` |
+| **B 只打 jar 包** | 已有 MySQL / Redis，只想自己起进程 | 自备 | `mvn package` → 初始化库 → `java -jar` |
 
-> **硬约束**：后端 `RSA_PRIVATE_KEY` 与前端 `VITE_RSA_PUBLIC_KEY` 必须是**同一对**。
-> 不成对时服务能正常起来，只有登录必失败，且不会有任何明显报错。
+> 单容器、Docker Compose、Kubernetes + Helm、K8s 原生 Manifests、「只取镜像自己写编排」与排错见 [部署指南](deploy/README.md)。
+>
+> **硬约束**：后端 `RSA_PRIVATE_KEY` 与前端 `VITE_RSA_PUBLIC_KEY` 必须是**同一对**。不成对时服务能正常起来，只有登录必失败，且不会有任何明显报错。
 
 ### 方式 A：容器化部署（推荐）
 
@@ -384,11 +348,11 @@ bash deploy/init.sh
 它做四件事：
 
 1. 从 `deploy/.env.example` 生成 `deploy/.env`（已存在则只补缺；`--force` 重建并备份旧文件）；
-2. 生成 RSA 密钥对，并把**公钥自动写进并列的 `../jffast-ui/deploy/.env`**（两仓不在同机时改为打印出来手动抄）；
+2. 生成 RSA 密钥对，并把**公钥自动写进并列的 `../jffast-ui/deploy/.env`**（两仓不在同机时打印出来手动抄）；
 3. 随机生成 `JFFAST_INIT_PASSWORD` / `MYSQL_PASSWORD` / `REDIS_PASSWORD`（样例里的 `test1234` 会被换掉；想自己定就先 `export` 再跑脚本）；
 4. 跑 `docker compose config` 自检（编排不接受就报错退出），最后打印访问地址、账号、数据卷落点和启动命令。
 
-**3）起后端栈**（首次会在服务器上编译镜像）
+**3）起后端栈**（首次会在服务器上编译镜像；MySQL 首启由 `deploy/seed-sql.sh` 自动以 utf8mb4 播种默认 3 个脚本，无需手工导 SQL）
 
 ```bash
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
@@ -419,10 +383,10 @@ docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
 ```bash
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs -f backend   # 看后端日志
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env down               # 停止（数据卷保留）
-git pull && docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build   # 升级
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build      # 更新代码后重建
 ```
 
-> ⚠️ `deploy/.env` 含私钥与口令，**不要提交进仓库**（`.gitignore` 已忽略）。
+> `deploy/.env` 含私钥与口令，**不要提交进仓库**（`.gitignore` 已忽略）。
 
 ### 方式 B：只打 jar 包，接入你自己的 MySQL / Redis
 
@@ -436,14 +400,12 @@ mvn clean package -DskipTests
 **2）准备数据库**（MySQL 8.0+，utf8mb4）
 
 ```bash
-mysql -uroot -p -e "CREATE DATABASE IF NOT EXISTS jffast DEFAULT CHARACTER SET utf8mb4;"
-# 导入清单与顺序 = 上方「快速开始 → 2. 初始化数据库」（唯一权威，此处不复制第二份）
-#   命令形态：mysql --default-character-set=utf8mb4 -uroot -p jffast < sql/<清单里的文件>.sql
-```
+# 一条命令：建库 + 按固定顺序导入（前提见「快速开始」的 InitDb.java 说明）
+java deploy/InitDb.java --host <你的MySQL> --port 3306 --user <用户> --password '<口令>' --db jffast
 
-> 两条容易漏的（同上方清单里的注释，这里只重述后果）：
-> `flowable_schema/flowable_mysql_all.sql` **必须在首次启动前导入**（同实例别的库带 `ACT_*` 时引擎不会自建表，缺表即启动失败）；
-> `system_sql.sql`（建表）与 `system_init_data.sql`（种子）必须成对导入，只导一份会在点开菜单时报 `Unknown table`。
+# 或按「快速开始 → 2. 初始化数据库」的 5 条清单用 mysql 客户端手工导入：
+#   mysql --default-character-set=utf8mb4 -uroot -p jffast < sql/<清单里的文件>.sql
+```
 
 **3）启动**
 
@@ -455,21 +417,48 @@ export MYSQL_USER=<用户> MYSQL_PASSWORD=<口令>
 export REDIS_HOST=<你的Redis> REDIS_PORT=6379 REDIS_PASSWORD=<口令> REDIS_DATABASE=0
 export RSA_PRIVATE_KEY='<私钥>' RSA_PUBLIC_KEY='<公钥>'   # 必须与前端 VITE_RSA_PUBLIC_KEY 同一对
 export JFFAST_INIT_PASSWORD='<admin 初始口令>'             # prod 必填
+export JFFAST_FILE_SIGN_SECRET='<文件签名密钥>'            # prod 必填，多实例须一致
 
 java -jar jffast-boot/target/jffast-boot.jar
 ```
 
 - 健康检查：`curl http://localhost:7200/jffast-api/actuator/health`
 - 初始口令三态：`JFFAST_INIT_PASSWORD` 有值用该值；留空则随机生成并打印到启动日志（只显示一次）；未注入时使用公开测试值 `test1234` 并打 WARN（仅本地体验）。
-- 本地文件存储落在工作目录 `./upload`（`client_max_body_size` 后端上限 20MB）。`/upload/**` 已无静态映射，nginx **不需要**放行该前缀；文件读取统一走 `/sys/file/download/{id}`（受控下载）与 `/sys/file/view/**`（签名直显，匿名白名单）。
+- 本地文件存储落在工作目录 `./upload`（`client_max_body_size` 后端上限 20MB）。`/upload/**` 无静态映射，nginx **不需要**放行该前缀；文件读取统一走 `/sys/file/download/{id}`（受控下载）与 `/sys/file/view/**`（签名直显，匿名白名单）。
 - 异步导入导出的临时 xlsx 落在工作目录 `./task-files`（可用 `JFFAST_TASK_FILE_DIR` 改），**不要**指到 `./upload` 里面：存储根内的文件会进入 `sys_file` 归属审计与文件管理页视野，敏感产物保持根外独立目录；指错会直接启动失败。该目录不需要 nginx 放行，只经 `/sys/task/download/{id}`（登录 + 归属校验）读取。
 
-**4）前端**只打 `dist/` 再用自己的 nginx 托管，见 `jffast-ui` 仓 README 的「部署 → 方式 B」。
+**4）前端**只打 `dist/` 再用自己的 nginx 托管，见 [jffast-ui](https://github.com/jfspeed/jffast-ui) README 的「部署 → 方式 B」。
 
 ---
 
 ## ⚙️ 配置指南
 
+### 环境变量
+
+配置通过环境变量注入，完整定义见 `jffast-boot/src/main/resources/application-{dev,prod}.yml`：
+
+| 环境变量              | 说明            | 默认值       |
+| ----------------- | ------------- | --------- |
+| `MYSQL_HOST`      | MySQL 主机      | 127.0.0.1 |
+| `MYSQL_PORT`      | MySQL 端口      | 3306      |
+| `MYSQL_DB`        | 数据库名          | jffast    |
+| `MYSQL_USER`      | 数据库用户名        | root      |
+| `MYSQL_PASSWORD`  | 数据库密码         | test1234  |
+| `REDIS_HOST`      | Redis 主机      | 127.0.0.1 |
+| `REDIS_PORT`      | Redis 端口      | 6379      |
+| `REDIS_PASSWORD`  | Redis 密码      | test1234  |
+| `RSA_PRIVATE_KEY` | RSA 私钥（密码解密用） | dev 自动生成；prod 必填 |
+| `RSA_PUBLIC_KEY`  | RSA 公钥（前端加密用） | dev 自动生成；prod 必填 |
+| `JFFAST_FILE_SIGN_SECRET` | 文件签名 HMAC 密钥 | dev/test 自动生成；prod 必填 |
+| `JFFAST_INIT_PASSWORD` | admin 初始口令 | dev 为 `test1234`；prod 必填 |
+
+> **关于 RSA 密钥对（登录密码加密传输）**：
+>
+> - 仓库**不存放任何密钥字面量**：dev / test 未配置时由 `RsaKeyInitializer` 在启动时自动生成一次性密钥对（打印 WARN，密钥只存在于进程内存）
+> - 前端公钥通过 `GET /sys/rsaPublicKey` 动态下发，无需手工同步
+> - ⚠️ **生产环境必须显式注入**：多实例部署时各实例密钥必须一致，否则登录请求打到不同实例会解密失败
+> - 生成方式：运行 `cn.jfspeed.common.security.util.RsaKeyGenerator` 的 main 方法（或 `bash deploy/gen-rsa.sh`）
+> - 私钥注入后端 `RSA_PRIVATE_KEY`，公钥同步到前端：开发写 `.env.development`，生产构建用 `VITE_RSA_PUBLIC_KEY=<公钥> npm run build` 或 `.env.release.local`（前端 `npm run build` 走 `--mode release`）
 
 ### Starter 配置一览
 
@@ -479,11 +468,13 @@ jffast:
     tenant:
       enabled: false              # 租户字段配置位（默认关闭；运行时拦截需自行实现）
       column: tenant_id           # 租户字段名
-      ignore-tables:              # 忽略租户字段的表
+      ignore-tables:              # 忽略租户字段的表（完整清单见 application.yml）
         - sys_menu
         - sys_safe
+        - sys_role_menu
+        - sys_tenant
     data-scope:
-      enabled: true              # 启用数据权限
+      enabled: true              # 启用数据权限（默认装配）
   web:
     trace-id:
       enabled: true               # 启用 TraceId 链路追踪
@@ -494,16 +485,18 @@ jffast:
       type: local                 # 存储类型：local / minio / aliyun-oss / tencent-cos
       local:
         path: upload              # 本地存储路径（读取统一走 /sys/file 受控接口）
-        access-path: /upload      # 本地存储 URL 前缀（存储层拼装/反解用；/upload/** 已无静态映射，该前缀不再对外可达）
-    record:
-      required: true              # 上传必须登记 sys_file（false = 显式降级，仅在无 DB 的极端场景）
-    sign:
-      secret: ''                  # HMAC 签名密钥；生产（非 dev/test profile）必须显式配置，否则启动失败
+        access-path: /upload      # 本地存储 URL 前缀（存储层拼装/反解用；/upload/** 不对外提供静态访问）
       minio:
         endpoint: http://localhost:9000
         access-key: minioadmin
         secret-key: minioadmin
         bucket-name: jffast
+    record:
+      required: true              # 上传必须登记 sys_file（false = 显式降级，仅在无 DB 的极端场景）
+    sign:
+      secret: ''                  # HMAC 签名密钥；生产（非 dev/test profile）必须显式配置，否则启动失败
+  flow:
+    enabled: true                 # 启用 Flowable 工作流引擎
   job:
     enabled: true                 # 启用定时任务
 
@@ -511,7 +504,7 @@ spring:
   quartz:
     job-store-type: jdbc          # 使用数据库存储
     jdbc:
-      initialize-schema: never    # 不自动建表（需手动执行 SQL）
+      initialize-schema: never    # 不自动建表（QRTZ_* 已含在 sql/system_sql.sql）
     properties:
       org.quartz.scheduler.instanceName: JfFastScheduler
       org.quartz.scheduler.instanceId: AUTO
@@ -560,7 +553,7 @@ access_token，所以完整链路是：
 里解码得到，回跳地址不需要（也不应该）带 provider 参数。
 
 > 前端是 history 路由，部署时需要把 `/social/callback` 回退到 `index.html`
-> （仓内 nginx 模板已包含该规则）。
+> （前端仓 nginx 模板已包含该规则）。
 
 ### CRUD 开发约定
 
@@ -592,7 +585,7 @@ jffast 基于 MyBatis-Plus，**代码层原生支持多数据库**，`Pagination
 | 达梦 DM | `dm.jdbc.driver.DmDriver` | `jdbc:dm://127.0.0.1:5236` |
 | 人大金仓 Kingbase | `com.kingbase8.Driver` | `jdbc:kingbase8://127.0.0.1:54321/jffast` |
 
-> 注意：`sql/` 目录下的建表与初始化脚本目前**只有 MySQL 方言**，切换数据库需自行按目标方言调整 DDL（自增列、引号、时间函数等差异较大）；驱动坐标见 `jffast-starters/jffast-starter-mybatis/pom.xml`。
+> 注意：`sql/` 目录下的建表与初始化脚本**只有 MySQL 方言**，切换数据库需自行按目标方言调整 DDL（自增列、引号、时间函数等差异较大）；驱动坐标见 `jffast-starters/jffast-starter-mybatis/pom.xml`。
 
 ### 分页响应格式
 
@@ -611,7 +604,6 @@ jffast 基于 MyBatis-Plus，**代码层原生支持多数据库**，`Pagination
 ---
 
 ## 📖 开发示例
-
 
 ### 后端 — 5 分钟创建一个模块
 
@@ -721,7 +713,6 @@ public class OrderController extends BaseController<OrderService, Order> {
 </dependency>
 ```
 
-
 ### 前端 — 3 个文件搞定一个模块
 
 **1. API（1 行代码）**
@@ -820,6 +811,20 @@ defineExpose({ open, setData });
 
 ---
 
+## 📚 文档索引
+
+| 文档 | 内容 |
+| ---- | ---- |
+| [docs/quickstart.md](docs/quickstart.md) | 新用户上手：本地脚本 / Docker 两种启动方式、默认账号、常见问题 |
+| [deploy/README.md](deploy/README.md) | 部署指南：单容器 / Compose / Helm / K8s 原生 / 独立部署 / 排错 |
+| [docs/开发规范.md](docs/开发规范.md) | 后端开发规范（编码、分层、注解、数据库、测试、代码生成器等） |
+| [docs/flowable.md](docs/flowable.md) | 工作流（Flowable 8）：能力、配置、表、接口、前端页面 |
+| [docs/api-rate-limiting.md](docs/api-rate-limiting.md) | 接口限流 `@RateLimit` 配置与语义 |
+| [docs/demo-mode.md](docs/demo-mode.md) | 演示模式（写操作短路、不落库） |
+| [SECURITY.md](SECURITY.md) | 安全策略、安全基线与已知取舍 |
+
+---
+
 ## 📜 许可证
 
 本项目基于 [Apache License 2.0](LICENSE) 开源。
@@ -832,4 +837,4 @@ defineExpose({ open, setData });
 | ------------------------------ | --------------- | ---------- |
 | [jffast-ui](https://github.com/jfspeed/jffast-ui) | Base 前端 | Apache 2.0 |
 
-开发约定、命名规范与完整示例（Entity/Service/Controller/DTO/VO、注解、异常码、Starter 开发、数据库、测试、代码生成器）详见 [后端开发规范](docs/开发规范.md)；前端交互（Monorepo、CRUD 工厂、组件/Hooks、权限指令、i18n）详见前端仓 [jffast-ui 前端开发指南](https://github.com/jfspeed/jffast-ui/blob/main/docs/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91%E6%8C%87%E5%8D%97.md)。
+开发约定、命名规范与完整示例详见 [后端开发规范](docs/开发规范.md)；前端交互（Monorepo、CRUD 工厂、组件/Hooks、权限指令、i18n）详见前端仓 [jffast-ui 前端开发指南](https://github.com/jfspeed/jffast-ui/blob/main/docs/%E5%89%8D%E7%AB%AF%E5%BC%80%E5%8F%91%E6%8C%87%E5%8D%97.md)。

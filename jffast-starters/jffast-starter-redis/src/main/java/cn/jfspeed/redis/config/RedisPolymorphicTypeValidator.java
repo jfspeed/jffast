@@ -31,9 +31,8 @@ import java.util.Set;
  * SSRF、被污染的共享实例、持有 Redis 凭据的组件）都可以投递一个指定类型的载荷，
  * 由应用反序列化并触发其副作用。
  *
- * <p>本仓对 <b>Sa-Token 会话</b>的同类风险已经用 {@code sa-json-allow-types} 收敛
- * （见 {@code application.yml}）——Redis 侧此前却是「复刻 LaissezFaire 语义放行全部」，
- * 与本仓自身的安全声明矛盾。此处改为与该白名单同口径的显式白名单。
+ * <p><b>Sa-Token 会话</b>的同类风险由 {@code sa-json-allow-types} 收敛
+ * （见 {@code application.yml}）；Redis 侧采用同口径的显式白名单，不放行全部类型。
  *
  * <p><b>白名单范围</b>（Base 实际写入 Redis 的全部类型）：
  * <ul>
@@ -47,10 +46,10 @@ import java.util.Set;
  * <p><b>失败关闭</b>：命中白名单外的类型名时 Jackson 抛
  * {@code InvalidTypeIdException}，请求失败，<b>不会</b>退化成「当作 Object 继续」。
  *
- * <p><b>缓存值的写法约束</b>（与本白名单无关，是 {@code DefaultTyping} 的既有限制）：
+ * <p><b>缓存值的写法约束</b>（与本白名单无关，是 {@code DefaultTyping} 的固有行为）：
  * {@code List.of(..)} / {@code Set.of(..)} / {@code Map.of(..)} / {@code stream().toList()}
  * 这类 JDK <em>不可变</em>集合在 {@code NON_FINAL} 默认类型下<b>不会</b>写出类型标记，
- * 因此以 {@code Object} 读回时必然失败——换成放行全部的校验器也一样失败（已实测）。
+ * 因此以 {@code Object} 读回时必然失败；即使校验器放行全部类型，结果也相同。
  * 需要进 Redis 的集合请写成 {@code new ArrayList<>(..)} / {@code new HashMap<>(..)}；
  * {@code Arrays.asList(..)}、{@code Collections.unmodifiableList(..)} 等<b>只读壳</b>带类型标记，已列入白名单。
  *

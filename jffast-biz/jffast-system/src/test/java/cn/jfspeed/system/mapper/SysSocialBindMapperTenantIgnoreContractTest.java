@@ -37,8 +37,8 @@ import com.baomidou.mybatisplus.core.plugins.InterceptorIgnoreHelper;
  * {@code information_schema.tables} 没有 {@code tenant_id} 列，数据库报
  * {@code Unknown column 'tenant_id'}，异常在 {@code deleteUser} 的事务里未被吞 ⇒ 删号整体 500。
  *
- * <p>这条断言在**没有** {@code @InterceptorIgnore} 的旧实现上必失败（旧实现只有一句裸
- * {@code @Select}），因此它就是本缺陷的回归护栏。
+ * <p>契约：探表方法必须带 {@code @InterceptorIgnore}；只有裸 {@code @Select}、
+ * 缺少该注解时，租户拦截器会改写 SQL，本断言必须失败。
  *
  * @author jffast
  */

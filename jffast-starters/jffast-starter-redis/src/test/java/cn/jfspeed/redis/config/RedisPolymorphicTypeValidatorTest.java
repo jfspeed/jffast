@@ -153,8 +153,8 @@ class RedisPolymorphicTypeValidatorTest {
     void immutableJdkCollectionsNeverRoundTrip() {
         ObjectMapper mapper = serializer();
         // 这些值在 Jackson 3 的 NON_FINAL 默认类型下序列化成「裸」JSON 数组/对象（没有类型 id），
-        // 以 Object 读回必然失败。实测：把校验器换成放行全部同样失败 ⇒ 与白名单无关，
-        // 是 DefaultTyping 的既有限制。业务侧要缓存集合请新建可变容器（见类注释）。
+        // 以 Object 读回必然失败；校验器放行全部类型时同样失败 ⇒ 与白名单无关，
+        // 是 DefaultTyping 的固有行为。业务侧要缓存集合请新建可变容器（见类注释）。
         for (Object sample : List.of(List.of("a"), java.util.Set.of(1, 2), java.util.Map.of("k", "v"))) {
             String json = mapper.writeValueAsString(sample);
             assertFalse(json.contains(sample.getClass().getName()),

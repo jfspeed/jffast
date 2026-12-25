@@ -51,7 +51,7 @@ import cn.jfspeed.system.service.SysFileService;
 import cn.jfspeed.system.service.SysUserService;
 
 /**
- * 个人资料头像引用的越权回归（AC-17）。
+ * 个人资料头像引用的归属校验契约（AC-17）。
  *
  * <p><b>IDOR 场景</b>：用户 A 提交 {@code avatar=file:<B 的文件 ID>}，
  * 若不校验归属，A 就能把 B 的文件挂到自己名下，进而拿到 B 文件的签名直链。

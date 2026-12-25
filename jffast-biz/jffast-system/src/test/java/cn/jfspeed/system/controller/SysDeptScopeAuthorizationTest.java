@@ -50,7 +50,7 @@ import cn.jfspeed.system.service.SysUserService;
  * 部门域数据范围：detail / update / create / delete 必须接 {@link SysDeptScopeQuery}，
  * 同时保证同部门内的合法维护不被误伤。
  *
- * <p>复现条件（线上实测）：data_scope=3（本部门）的用户属于 701，却可以
+ * <p>越权反例：data_scope=3（本部门）的用户属于 701，若缺少范围校验，可
  * GET /sys/dept/detail/702 看到 702 全量信息，并 PUT /sys/dept/update 改组名。</p>
  *
  * @author jffast

@@ -36,16 +36,14 @@ import java.util.List;
  *     操作对象是运行期会话里的实体，编译期无法绑定，保留反射形式；签名漂移时输出 WARN。</li>
  * </ul>
  *
- * <p>历史背景：LoginUtil 曾用 {@code Class.forName + invoke} 反射跨层调 system 服务
- * （SysRoleMenuService / SysMenuService / SysUserService）。该 4 处已由
- * {@link LoginDataSource} SPI 化（system 模块提供实现，编译期直调），签名漂移直接编译红，
- * 对应的反射自检随之失效化并移除。SPI 化后保留一项防御：
- * <b>system 模块在类路径上但 LoginDataSource 实现未注册</b>（组件扫描漏配等）→ WARN，
- * 此时鉴权数据源会按「warn + 返回空」降级，权限表现为空，必须提前发现。
+ * <p>LoginUtil 跨层访问 system 服务（SysRoleMenuService / SysMenuService / SysUserService）
+ * 走 {@link LoginDataSource} SPI：system 模块提供实现，编译期直调，签名漂移直接编译红。
+ * 本类只保留一项防御：<b>system 模块在类路径上但 LoginDataSource 实现未注册</b>
+ * （组件扫描漏配等）→ WARN，此时鉴权数据源按「warn + 返回空」降级，权限表现为空，
+ * 必须提前发现。
  *
- * <p>说明：此处采用「日志告警」而非「启动即失败」，与历史口径一致；
- * 若要升级为启动即失败，把 {@code checkClass} 收集到的缺失项改为
- * {@code throw new IllegalStateException(...)} 即可。
+ * <p>此处采用「日志告警」而非「启动即失败」；若要升级为启动即失败，把
+ * {@code checkClass} 收集到的缺失项改为 {@code throw new IllegalStateException(...)} 即可。
  *
  * @author jffast
  */

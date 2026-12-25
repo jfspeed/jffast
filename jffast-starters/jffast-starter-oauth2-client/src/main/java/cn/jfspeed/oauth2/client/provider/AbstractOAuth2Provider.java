@@ -55,7 +55,7 @@ public abstract class AbstractOAuth2Provider implements OAuth2ClientProvider {
         q.put("state", state.encode());
 
         if (tpl.contains("{state}")) {
-            // provider 自带完整 authorize 模板（如 github）：仅按序替换占位，不再追加 query，避免多余参数
+            // provider 自带完整 authorize 模板（如 github）：仅按序替换占位，不追加额外 query，避免多余参数
             return tpl
                     .replace("{client_id}", url(cfg.getClientId()))
                     .replace("{redirect_uri}", url(redirect))

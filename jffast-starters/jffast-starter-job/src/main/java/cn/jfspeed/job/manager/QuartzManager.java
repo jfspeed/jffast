@@ -78,10 +78,10 @@ public class QuartzManager {
     /**
      * 按 `misfire_policy` **真正**构造错过触发（misfire）时的策略。
      *
-     * <p>⚠️ 2026-09-23 修（既有缺陷）：本方法此前**恒用** `DoNothing`，导致 `sys_job.misfire_policy`
-     * 这个字段形同虚设 —— 而 `DoNothing` 在"错过触发"时会**丢弃**这次执行，
-     * 表现为"任务配好了、日志里却有 `Handling N trigger(s) that missed their scheduled fire-time`、
-     * 而且 `QRTZ_TRIGGERS.PREV_FIRE_TIME` 一直为空"（单体 JDBC jobstore 实测）。
+     * <p>⚠️ 策略必须真正映射到 Quartz：若恒为 {@code DoNothing}，{@code sys_job.misfire_policy}
+     * 不生效，错过的触发会被直接丢弃（日志可见
+     * {@code Handling N trigger(s) that missed their scheduled fire-time}，
+     * {@code QRTZ_TRIGGERS.PREV_FIRE_TIME} 也不会推进）。
      */
     private CronScheduleBuilder buildCronSchedule(String cronExpression, String misfirePolicy) {
         CronScheduleBuilder builder = CronScheduleBuilder.cronSchedule(cronExpression);
@@ -119,8 +119,8 @@ public class QuartzManager {
      * 这样对一个"已暂停 / 尚未排期"的任务也能手工触发，而无需先给它编一个 cron。
      *
      * <p>⚠️ 已存在时**必须把最新的 JobDataMap 写回**：JobDataMap 里存的是 `invokeTarget`
-     * （真正被调用的 bean.method）。若只在"不存在"时写入，那么"改了执行目标"后点「立即执行」
-     * 仍然会跑**旧目标**（触发器重建前留下的历史数据），表现为"改了没反应"。
+     * （真正被调用的 bean.method）。只在"不存在"时写入，会导致"改了执行目标"后点「立即执行」
+     * 仍执行 JobDataMap 中的旧目标，表现为"改了没反应"。
      */
     public void ensureJobExists(String jobName, String jobGroup, Class<? extends Job> jobClass,
                                 Map<String, Object> params) throws SchedulerException {

@@ -27,8 +27,8 @@ import java.util.List;
 /**
  * {@link LoginDataSource} SPI 的 system 模块实现。
  *
- * <p>取代 LoginUtil 历史上对 system 三服务的跨层反射调用：编译期直调，
- * 签名漂移直接编译红。装了 system 模块的应用（boot / pro / cloud-system）
+ * <p>本实现直接编译期调用 system 三服务，避免跨层反射；
+ * 方法签名漂移会直接编译失败。装了 system 模块的应用（boot / pro / cloud-system）
  * 经组件扫描自动注册本实现，无需配置；纯 common 栈未装 system 时本类不在类路径，
  * LoginUtil 按「warn + 返回空」降级。
  *

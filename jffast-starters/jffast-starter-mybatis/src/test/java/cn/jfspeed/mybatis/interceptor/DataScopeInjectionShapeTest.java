@@ -29,8 +29,8 @@ import cn.jfspeed.mybatis.config.DataScopeContext;
 /**
  * 数据权限片段的注入形状：每个可注入分支都必须带上条件。
  * <p>
- * 这里盯的是"什么都不做"那一类分支。旧实现只认 {@code PlainSelect} 与顶层
- * {@code SetOperationList}，括号包起来的 UNION 分支（解析树里是 {@code ParenthesedSelect}）
+ * 这里盯的是"什么都不做"那一类分支。只识别 {@code PlainSelect} 与顶层
+ * {@code SetOperationList} 时，括号包起来的 UNION 分支（解析树里是 {@code ParenthesedSelect}）
  * 会原样放行——不是报错，而是<b>安静地返回一条完全不过滤的 SQL</b>，
  * 表现是"某个部门的人通过列表页看到了别的部门的数据， yet 权限配置一切正常"。
  * <p>

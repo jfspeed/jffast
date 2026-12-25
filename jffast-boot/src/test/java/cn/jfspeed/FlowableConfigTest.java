@@ -33,11 +33,10 @@ import static org.junit.jupiter.api.Assertions.fail;
  * （7.x 没有），且经 flowable-spring-security 传递带入 IDM 引擎
  * （IdentityService 被 FlowService 注入）。各引擎启动时都会做 schema 建表/升级，
  * 种子 DDL 的版本行若与引擎版本不一致，就会走升级路径并在并发提交版本行时抛
- * {@code FlowableOptimisticLockingException}，启动即失败。
- * 2026-10-13 冷启动实证：7.1.0.2 种子 + Flowable 8.0.0 引擎必现（process 与 IDM 都会升级），
- * 关 event-registry 只能解决其中一路。
+ * {@code FlowableOptimisticLockingException}，启动即失败；process 与 IDM 都会升级，
+ * 只关 event-registry 覆盖不了 IDM 这一路。
  *
- * <p>三条断言各锁一个真实踩过的坑：
+ * <p>三条断言各锁一个易复发的配置坑：
  * <ul>
  *   <li>键名必须是 Flowable 8 的精确前缀 {@code flowable.eventregistry}
  *      （门控 {@code ConditionalOnEventRegistry} 只认它）；</li>
@@ -72,7 +71,7 @@ class FlowableConfigTest {
      * BPMN 部署 / 解析必须走安全 XML（禁 DOCTYPE 与外部实体）。
      * <p>
      * 本仓开放 {@code POST /flow/process/deploy} 接收任意 BPMN XML，而 flowable-engine ≤ 8.0.0
-     * 的 XML 解析链路存在 XXE 类缺陷（CVE-2026-91197，截至 2026-10 官方仍无修复版本），上游加固依赖
+     * 的 XML 解析链路存在 XXE 类缺陷（CVE-2026-91197），上游加固依赖
      * {@code enableSafeBpmnXml}。
      * <p>
      * Spring Boot 场景下 {@code FlowableProcessProperties#enableSafeXml} 默认即为 true，此处显式配置
@@ -118,7 +117,7 @@ class FlowableConfigTest {
     void seedSchemaVersionsMustMatchBomFlowableVersion() throws Exception {
         // 种子版本 vs BOM 的 Flowable 版本：两者必须逐字相等。
         // 否则全新库按 README 建库后，process / IDM 引擎启动即走升级路径，
-        // 并在提交版本行时报 FlowableOptimisticLockingException（2026-10-13 冷启动实证）。
+        // 并在提交版本行时报 FlowableOptimisticLockingException。
         String expected = readBomFlowableVersion();
         java.util.List<String> seedFiles = java.util.List.of(
                 "flowable_mysql_all.sql",

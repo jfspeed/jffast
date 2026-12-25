@@ -44,7 +44,7 @@ import cn.jfspeed.system.domain.dto.SysPasswordRequest;
 /**
  * updatePassword 安全边界用例。
  * <p>
- * 防越权契约：目标用户只能是登录态本人，请求 DTO 不再接受 userId；
+ * 防越权契约：目标用户只能是登录态本人，请求 DTO 不接受 userId（目标以登录态为准）；
  * 解密失败、与初始密码相同等分支在触达数据库前即返回。
  *
  * @author jffast
@@ -64,7 +64,7 @@ class SysUserControllerUpdatePasswordTest {
 
     @BeforeEach
     void setUp() {
-        // @InjectMocks 走构造器注入后不再做字段注入，@Resource 字段需手动塞入
+        // @InjectMocks 构造器注入不处理字段注入，@Resource 字段需手动塞入
         ReflectionTestUtils.setField(controller, "jfFastSystemProperties", jfFastSystemProperties);
         when(jfFastSystemProperties.getInitPassword()).thenReturn("Init@1234");
         when(loginPolicyProvider.getIfAvailable()).thenReturn(null);

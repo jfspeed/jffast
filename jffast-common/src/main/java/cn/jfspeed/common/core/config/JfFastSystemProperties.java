@@ -51,9 +51,8 @@ public class JfFastSystemProperties {
      * 任何人都能读到的填充值，用它初始化 admin 时必须打 WARN 提醒换掉。
      * <p>
      * 之所以是配置项而不是代码常量：单体栈的示例值是 {@code test1234}，Pro 与 Cloud 栈是
-     * {@code A@123456}（改常量就得为每个栈复制一份初始化逻辑，两份迟早漂移——这正是
-     * {@code DataInitializer} 从各可运行应用模块下移到本模块之前的状态）。现在逻辑只有一份，
-     * 差异留在各自 yml 的一行配置里。
+     * {@code A@123456}；初始化逻辑只有一份（{@code DataInitializer} 位于本模块），
+     * 栈间差异留在各自 yml 的一行配置里，改常量无需为每个栈复制初始化逻辑。
      */
     private String publicTestPassword = "test1234";
 }

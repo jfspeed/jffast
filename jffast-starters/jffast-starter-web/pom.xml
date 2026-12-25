@@ -37,8 +37,8 @@
              全局异常处理器要专门识别约束违例（唯一约束冲突 / NOT NULL 违例），
              否则它们会落到兜底 handler 并统一报成「系统繁忙」，与真实原因无关。
              用 compile scope 而非 provided：本类的方法签名直接引用了这些类型，
-             provided 会让未引入 spring-tx 的应用在类自省时抛 NoClassDefFoundError
-             （同 SaTokenExceptionConfig 踩过的坑）。版本由 Spring Boot BOM 统一管理。 -->
+             provided 会让未引入 spring-tx 的应用在类自省时抛 NoClassDefFoundError。
+             版本由 Spring Boot BOM 统一管理。 -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-tx</artifactId>

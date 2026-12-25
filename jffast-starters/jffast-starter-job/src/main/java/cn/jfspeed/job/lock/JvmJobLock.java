@@ -41,8 +41,8 @@ public class JvmJobLock implements JobLock {
     @Override
     public String tryLock(String key, long ttlMillis) {
         long now = System.currentTimeMillis();
-        // token 必须**每次抢锁都唯一**：旧写法 `毫秒 + key.hashCode()` 在同一毫秒内的两次触发会算出相同 token，
-        // 第二个触发会误判"抢锁成功"（2026-09-24 评审发现）。这里改用 UUID。
+        // token 必须**每次抢锁都唯一**：`毫秒 + key.hashCode()` 在同一毫秒内的两次触发会算出相同 token，
+        // 第二个触发会误判"抢锁成功"，因此使用 UUID。
         String token = cn.hutool.core.util.IdUtil.fastSimpleUUID();
         Entry entry = holds.compute(key, (k, old) -> {
             if (old == null || old.expireAt <= now) {

@@ -32,7 +32,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
  * <p>
  * 测试环境无 Sa-Token 登录态，{@code LoginUtil.getLoginUserId()} 抛异常被
  * {@code catch (Throwable)} 兜底为 0L —— 与「未接入 Sa-Token 的服务」运行时行为一致，
- * 同时验证该兜底路径本身（2026-09-24 评审：只 catch(Exception) 会漏 NoClassDefFoundError）。
+ * 同时验证该兜底路径本身：只 catch(Exception) 会漏掉 NoClassDefFoundError。
  *
  * @author jffast
  */

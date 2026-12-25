@@ -7,10 +7,9 @@
 #   cd jffast
 #   docker build -f jffast-boot/Dockerfile -t jffast-boot:latest .
 #
-# 关于依赖缓存：早期版本在这里逐个 COPY 各模块的 pom.xml 预热 Maven 缓存，代价是
-# **把 starter 清单硬编码进了 Dockerfile** —— 每新增或改名一个模块，忘了同步这里就会
-# 漏 COPY，且要等到编译期才炸。现改为直接 COPY 整个工程 + 用 .dockerignore 排除
-# target/ 与 .git 控制体积，换取「模块增删零维护」。
+# 关于依赖缓存：这里直接 COPY 整个工程，并用 .dockerignore 排除 target/ 与 .git 控制体积；
+# 不逐个 COPY 各模块 pom.xml，否则 starter 清单会被硬编码进 Dockerfile，每新增或改名一个模块
+# 漏同步就会在编译期失败。整工程拷贝使模块增删无需改 Dockerfile。
 #
 # 运行（必须显式指定 profile，否则容器立即退出 —— 数据源只存在于 application-{dev,test,prod}.yml）：
 #
@@ -65,9 +64,8 @@ ENV JAVA_OPTS="-Xms256m -Xmx768m -XX:+UseG1GC -XX:MaxGCPauseMillis=200" \
 # 健康检查：只探测端口连通 —— 镜像里不带 curl/wget，也没必要为一次探活引入 HTTP 客户端。
 # 端口通 = Tomcat 起来了，配合 depends_on 的 service_healthy 已足够编排依赖。
 #
-# ⚠️ 这里原先写「dev profile 未暴露 actuator，会让 dev 容器永远 unhealthy」，那是错的：
-#    application-dev.yml 暴露 health,info,metrics,prometheus（prod 也暴露 health,info），
-#    三个 profile 下 HTTP 探活都成立。别照着旧注释去「修正」成本别的理由 —— 真正的取舍在下一段。
+# ⚠️ dev/prod 均暴露 health 端点（dev 为 health,info,metrics,prometheus，prod 为 health,info），
+#    三个 profile 下 HTTP 探活都成立；本检查仍用 TCP 端口探测，原因见上一段。
 #
 # ⚠ 本条与 deploy/docker-compose.yml 里的 healthcheck 是**两份、互不覆盖关系要看场景**：
 #   · 容器单独 `docker run`（可 dev / test / prod 任意 profile）→ 走本条端口探测；

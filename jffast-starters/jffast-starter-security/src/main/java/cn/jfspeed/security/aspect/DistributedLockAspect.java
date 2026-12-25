@@ -48,7 +48,7 @@ public class DistributedLockAspect {
      * 启动期反射自检缓存的 Method 句柄。
      * 通过 {@link #init()} 在应用启动时解析一次：若 RedisUtil 在类路径上但
      * tryLock/releaseLock 签名不匹配，则直接抛异常让应用启动失败（fail-fast），
-     * 避免像此前那样“编译通过、运行到保存时才 NoSuchMethodException → 系统繁忙”。
+     * 避免运行到业务方法时才抛 NoSuchMethodException，表现为“系统繁忙”。
      */
     private volatile Class<?> redisUtilClass;
     private volatile Method tryLockMethod;

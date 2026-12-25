@@ -2559,7 +2559,7 @@ public class CodeGenerator {
 
     /**
      * 解析业务模块目录名（不含父路径）。优先复用磁盘上的真实模块，找不到时回退到按命名约定推导的名字，
-     * 不再回退到 {@code projectRoot} 或任意第一个子目录——那会把生成代码写到仓根或别的模块里。
+     * 不回退到 {@code projectRoot} 或任意第一个子目录——那会把生成代码写到仓根或别的模块里。
      */
     private static String resolveModuleDirName(File bizDir, String packageName, String moduleName) {
         String namingPrefix = getNamingPrefix();
@@ -2887,7 +2887,7 @@ public class CodeGenerator {
      * 保存到本地（可指定根目录，供测试注入临时工程）：与 {@link #buildManifest} 同源，按清单逐条落盘。
      * <p>
      * API / 路由仍走增量合并（saveApiToFile / saveRouterConfig），其余文件直接写清单内容；
-     * 落盘路径全部来自清单的 {@code absolutePath}，不再单独拼路径。
+     * 落盘路径全部来自清单的 {@code absolutePath}，不单独拼路径。
      */
     Map<String, String> saveToLocal(String tableName, String packageName, String author,
                              List<String> types, boolean overwrite, boolean includeDto,
@@ -2974,7 +2974,7 @@ public class CodeGenerator {
      * 条目名与 {@link #saveToLocal} 的落盘路径同源（都来自 {@link #buildManifest}）：
      * 解压到「后端仓与前端仓的同级父目录」即为覆盖式回灌。
      * <p>
-     * 请求结构、Content-Type 与下载文件名语义均未改变，只是 zip 内部布局对齐了本地落点。
+     * 请求结构、Content-Type 与下载文件名语义保持固定，zip 内部布局与本地落点一致。
      *
      * @return zip 文件内容；条目名与 {@link #getSavePaths} 的相对部分一致
      */
@@ -3178,7 +3178,7 @@ public class CodeGenerator {
         }
     }
 
-    /** 完整可用的 API 文件内容：补上 `createCrud` 的 import（旧 zip 直接塞片段，缺 import） */
+    /** 完整可用的 API 文件内容：补上 `createCrud` 的 import（直接写入的代码片段不含该 import） */
     static String standaloneApiContent(String apiContent) {
         if (apiContent == null) {
             return null;

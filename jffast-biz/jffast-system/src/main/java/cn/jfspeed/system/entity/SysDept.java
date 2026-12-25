@@ -48,9 +48,9 @@ public class SysDept extends BaseEntity {
     /**
      * 备注。
      * <p>
-     * 此前 {@code SysDeptRequest} 有 remark、但实体与 {@code sys_dept} 表都没有这一列 ⇒
-     * 前端提交的备注在 {@code BeanUtil.copyProperties} 后被静默丢弃，用户填了等于没填。
-     * 与 {@code sys_role.remark} 同口径补齐。
+     * {@code SysDeptRequest} 与 {@code sys_dept} 表均包含 remark 字段；若实体未声明该列，
+     * 前端提交的备注会在 {@code BeanUtil.copyProperties} 后被静默丢弃。
+     * 口径与 {@code sys_role.remark} 一致。
      */
     @TableField("remark")
     private String remark;

@@ -268,7 +268,11 @@ def scan(root):
                 if rule.search(line):
                     hits.append('%s:%d: [%s] %s' % (rel, number, name, line.strip()[:160]))
             for match in FAMILY.finditer(line):
-                if match.group(0).lower() not in allowed:
+                token = match.group(0).lower()
+                # A published name carrying a version suffix (the shape it takes as a
+                # jar file name, e.g. the-1.0.0.jar) is still that published name.
+                base = re.sub(r'-\d+$', '', token)
+                if token not in allowed and base not in allowed:
                     hits.append('%s:%d: [unpublished-artifact-name] %s'
                                 % (rel, number, line.strip()[:160]))
                     break
@@ -322,6 +326,8 @@ def self_test():
         ('server.port: 7' + '200', False),
         (family, True),
         (allowed_shape, False),
+        ('the published module jffast-' + 'probe-1.2.3 is used here', False),
+        ('an undeclared module jffast-' + 'mystery-1.2.3 is used here', True),
         ('copy this into myprivate-svc before build', False),
     )
     results = []

@@ -34,11 +34,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * LoginUtil 对 {@link LoginDataSource} SPI 两条路径的回归测试。
  *
- * <p>R-11：LoginUtil 历史上对 system 三服务（SysRoleMenuService/SysMenuService/SysUserService）
- * 用 {@code Class.forName + invoke} 反射跨层调用，签名漂移只能运行期暴露。SPI 化后必须钉住两条路径：
+ * <p>R-11：LoginUtil 经 {@link LoginDataSource} SPI 访问 system 三服务
+ * （SysRoleMenuService/SysMenuService/SysUserService），必须钉住两条路径：
  * <ul>
- *     <li><b>无实现降级</b>（纯 common 栈未装 system）：warn + 返回空，不抛异常——与历史上的
- *     {@code ClassNotFoundException} 分支等价；</li>
+ *     <li><b>无实现降级</b>（纯 common 栈未装 system）：warn + 返回空，不抛异常；</li>
  *     <li><b>实现存在走接口</b>：菜单 ID / 超管权限全集 / 按角色按钮权限按 SPI 方法映射路由。</li>
  * </ul>
  *

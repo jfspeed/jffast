@@ -1,7 +1,7 @@
 # jffast 项目规则
 
-> 本文件供 AI 编码助手参考。最后更新：2026-09-24  
-> 结构：协作规范 → 后端规范 → 项目信息（三块带标记，块内以外部模板源为准可刷新）。
+> 本文件供 AI 编码助手参考。
+> 结构：协作规范 → 后端规范 → 项目信息（三块带标记）。
 
 <!-- BEGIN: 协作规范 -->
 
@@ -215,7 +215,7 @@ domain/       dto（入参）、vo（出参），禁止用 entity 直接接收/�
 - **`@DataPermission` 不标注完全不生效**（ThreadLocal 仅由注解填充），与配置开关无关
 - **Sa-Token 为 `provided` 依赖**：无 Sa-Token 的服务勿把 Sa-Token 类型写进 catch 子句，用能力探测
 - **SpEL 参数名是字符串契约**：`@DistributedLock(key = "'role:' + #req.id")` / `@Idempotent` 等注解里的 `#参数名` 不受编译器检查；改 Controller 方法参数名必须**全局同步**这些 SpEL，否则 key 静默求值为 null → 分布式锁失效，且无任何报错
-- **新建文件先查重**：类名必须能自证语义、一个概念一个名字。曾发生 `SysMenuRequest`（菜单排序对 DTO）被同名的保存请求 DTO 覆盖，靠编译失败才兜住——新建类前先搜索确认不存在同名类
+- **新建文件先查重**：类名必须能自证语义、一个概念一个名字；同名类会互相覆盖，且问题只在编译期暴露。新建类前先搜索确认不存在同名类
 - **`sys_menu` 种子主键跨文件必须唯一**：可选模块脚本用 `INSERT IGNORE`，撞号时后导入的一方**整行静默丢弃**（表现为菜单永不出现且无报错）；段位分配与 `MenuSeedIdUniquenessTest` 门禁见《开发规范》§13
 
 <!-- END: 后端规范 -->
@@ -356,8 +356,8 @@ jffast (pom)
 | 新建类 / DTO / 工具 | 先搜索确认同名类不存在，类名自证语义 | 先建文件后查重 |
 | 加权限 / 限流 / 操作日志 | `@SaCheckPermission` + `@RateLimit("default")` + `@SLog` 三件套 | 裸接口（权限会被 `EndpointPermissionAnnotationTest` 拦） |
 | 规范存疑 / 自查 | 跑 `jffast-boot` 的 `ArchitectureConventionTest` + `EndpointPermissionAnnotationTest`，红了按提示信息改 | 只读文档不验证 |
-| 生成代码在 JAR/容器里 | 改用 `POST /sys/codegen/download-zip` 打包下载；条目布局与 `save-local` 同源（`buildManifest` 单点决定），解压到后端仓/前端仓的同级父目录；旧前缀 `src/main/java/` / `frontend/src/` / `sql/` 已废弃，迁移对照见 `docs/开发规范.md` §24 | 依赖 `save-local`（JAR 下被拒绝）；按旧前缀解压（会写到错误位置） |
-| 完成定义（改框架源码 common/starters/biz 收尾） | 唯一门禁：`mvn test` 全绿——已含 `ArchitectureConventionTest` / `EndpointPermissionAnnotationTest` / 反射契约等规范测试；改了公共约定再同步 `docs/开发规范.md` / `CHANGELOG.md` 与相关模块 README | 声称「已完成」前必须实际运行测试并贴结果；**不**新增本仓之外的门禁命令 |
+| 生成代码在 JAR/容器里 | 改用 `POST /sys/codegen/download-zip` 打包下载；条目布局与 `save-local` 同源（`buildManifest` 单点决定），解压到后端仓/前端仓的同级父目录；当前产物目录结构见 `docs/开发规范.md` §24 | 依赖 `save-local`（JAR 下被拒绝）；解压位置与同级父目录不一致会写错路径 |
+| 完成定义（改框架源码 common/starters/biz 收尾） | 唯一门禁：`mvn test` 全绿——已含 `ArchitectureConventionTest` / `EndpointPermissionAnnotationTest` / 反射契约等规范测试；改了公共约定再同步 `docs/开发规范.md` 与相关模块 README | 声称「已完成」前必须实际运行测试并贴结果；**不**新增本仓之外的门禁命令 |
 
 ## 五、关键文件速查
 
@@ -401,7 +401,7 @@ jffast (pom)
 ### 6.5 其他速查
 
 - Starter Bean 注册统一 `@Bean`，禁止 `@Component`/`@Service` 双重注册
-- 同名 Bean / 提供 `provided` 的 Sa-Token / 未 clean 打包残留旧 class：见协作与历史验收记录
+- 同名 Bean / `provided` 依赖的 Sa-Token / 未 clean 打包残留旧 class 是常见启动与编译问题：排查时先全局搜索同名 Bean、确认 Sa-Token 依赖 scope、清理 `target/` 后重新构建
 
 ### 6.6 异步任务的数据权限与审计上下文
 
@@ -412,12 +412,8 @@ jffast (pom)
 
 ### 6.7 角色写入与授权变更（会话失效）
 
-- 角色新增/更新只走 `SysRoleService.createRole` / `updateRole`（`saveRole` 已移除）。有效 `roleKey`/`dataScope` 由 `resolveEffectiveRole` 一次算出并写回实体，服务层不再补默认值；`createRole` 还要求实体 ID 非空（fail-closed）。
+- 角色新增/更新只走 `SysRoleService.createRole` / `updateRole`。有效 `roleKey`/`dataScope` 由 `resolveEffectiveRole` 一次算出并写回实体，服务层不补默认值；`createRole` 还要求实体 ID 非空（fail-closed）。
 - 绑定集合语义：`menuIds`/`deptIds` 的 `null` = 不修改、`[]` = 清空、非空 = 替换；`createRole` 时 `null`/`[]` 等价无绑定；`insertRoleDept(null)` 是 no-op + warn；重复 `deptId` 先去重（否则撞 `(role_id, dept_id)` 主键）。
 - 授权字段（`roleKey` / `dataScope` / 自定义部门绑定集合）变化时，在**事务内**发布 `RoleAuthorizationChangedEvent`；`AuthorizationChangedListener` 以 `@TransactionalEventListener(phase = AFTER_COMMIT, fallbackExecution = false)` **同步**撤销绑定用户会话（禁止加 `@Async`）。事务回滚不踢人；创建角色、仅改菜单绑定、仅改 `isOpen` 都不踢人。用户角色/部门变化走 `UserAuthorizationChangedEvent`，路径相同。
-
-## 七、待填占位符
-
-当前无待填占位符。（早期 `{{文档站路径}}` 占位已收敛：使用者文档位于独立文档站，本仓不再引用具体路径。）
 
 <!-- END: 项目信息 -->

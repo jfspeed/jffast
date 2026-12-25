@@ -39,10 +39,10 @@ VITE_DEMO_MODE=true npm run build
 - `@DistributedLock` / 事务照常走，短路发生在 executor 层，空事务正常提交，无残留。
 - 演示站建议配只读 DB 账号做第二道保险（本 starter 是第一道）。
 
-## 适用范围（既定约束 2026-10-02）
+## 适用范围
 
 - 可运行应用已接线，开演示站只换 profile 即可。
-- 本 starter 默认不引入：如某个基于本框架的独立项目确需演示站，手动在其 boot pom
+- 本 starter 默认不引入：基于本框架的独立项目确需演示站时，手动在其 boot pom
   加 `jffast-starter-demo-mode` 依赖并自备 `application-demo.yml` 即可。
 
 ## 配置项

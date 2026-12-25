@@ -24,11 +24,10 @@ import java.util.Date;
 /**
  * 历史流程实例对外视图对象。
  *
- * <p>与 {@link WfProcessDefinitionVO} 同理，不要直接返回 Flowable 实体。
- * 2026-09-22 实测 {@code /flow/history/instance/page} 原先返回
- * {@code {"id":...,"revision":1,"originalPersistentState":{...}}} —— 能把接口调通，
- * 但前端要的 {@code processDefinitionName}/{@code businessKey} 等字段都在内层，页面取不到值，
- * 且单条响应 6.8KB。
+ * <p>与 {@link WfProcessDefinitionVO} 同理，{@code /flow/history/instance/page} 不得直接返回
+ * Flowable 历史实体：序列化结果带 {@code revision}、{@code originalPersistentState} 等引擎内部结构，
+ * 而前端需要的 {@code processDefinitionName}/{@code businessKey} 等字段不在扁平层级，页面取不到值，
+ * 单条响应也可达 6.8KB。
  *
  * @param id                        实例 ID
  * @param processDefinitionId       流程定义 ID

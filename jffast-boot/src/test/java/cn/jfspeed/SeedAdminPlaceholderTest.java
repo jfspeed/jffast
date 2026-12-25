@@ -26,9 +26,9 @@ import static org.junit.jupiter.api.Assertions.fail;
  *
  * <p>为什么存在：DataInitializer 只在种子 admin 口令为字面量 {@code "admin"} 时
  * 才会写入真正的初始口令（base 默认 {@code test1234}，pro 默认 {@code A@123456}）。
- * 2026-10-12 的 zero-config 提交只改了种子注释、漏改了 BCrypt hash 值，
- * 导致全新库的 admin 口令恒为旧 hash（A@123456），文档写的 test1234 永远登不上，
- * 且 DataInitializer 静默跳过、没有任何报错 —— 直到 2026-10-13 冷启动冒烟才暴露。
+ * 若种子里的 BCrypt hash 与占位口令不一致，全新库的 admin 会使用种子自带的 hash，
+ * 文档写明的初始口令无法登录；DataInitializer 同时静默跳过、不报错，
+ * 只有冷启动冒烟才能暴露。
  *
  * @author jffast
  */

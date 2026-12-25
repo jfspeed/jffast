@@ -33,7 +33,7 @@ import java.util.List;
  * {@code jffast-starter-security} 声明的是 optional 依赖（允许「只打日志不过鉴权」的部署形态）。
  * 若本类留在安全 Starter，日志切面的构造器签名就会引用一个可能不在类路径上的类型，
  * Spring 解析 {@code ObjectProvider} 泛型时直接抛异常，缺安全 Starter 的应用起不来。
- * 下沉到 common 后日志切面只依赖必然存在的类型，安全 Starter 依旧负责从
+ * 本类放在 common，日志切面只依赖必然存在的类型；安全 Starter 负责从
  * {@code jffast.security.trusted-proxies} 装配 Bean。
  * <p>
  * 未装配 Bean 时的兜底语义（由调用方用空列表构造实例实现）：一律退化为「只认 TCP 对端地址」，
