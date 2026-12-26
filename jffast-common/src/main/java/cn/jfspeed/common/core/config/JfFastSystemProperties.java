@@ -32,7 +32,7 @@ import lombok.Data;
  * jffast:
  *   system:
  *     init-password: ${JFFAST_INIT_PASSWORD:}
- *     # 与 init-password 的开箱即用默认值保持一致（Pro / Cloud 是 A@123456）
+ *     # 与 init-password 的开箱即用默认值保持一致（三栈统一 test1234）
  *     public-test-password: test1234
  * </pre>
  *
@@ -50,9 +50,9 @@ public class JfFastSystemProperties {
      * 各栈 yml 里 {@code init-password} 的「开箱即用示例值」——它不是密钥，是随仓库公开、
      * 任何人都能读到的填充值，用它初始化 admin 时必须打 WARN 提醒换掉。
      * <p>
-     * 之所以是配置项而不是代码常量：单体栈的示例值是 {@code test1234}，Pro 与 Cloud 栈是
-     * {@code A@123456}；初始化逻辑只有一份（{@code DataInitializer} 位于本模块），
-     * 栈间差异留在各自 yml 的一行配置里，改常量无需为每个栈复制初始化逻辑。
+     * 之所以是配置项而不是代码常量：当前三栈 yml 的示例值统一为 {@code test1234}，
+     * 但初始化逻辑只有一份（{@code DataInitializer} 位于本模块），示例值与生产覆盖
+     * 留在各自 yml 的一行配置里，调整配置无需为每个栈复制初始化逻辑。
      */
     private String publicTestPassword = "test1234";
 }

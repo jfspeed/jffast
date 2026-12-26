@@ -40,7 +40,7 @@ class EncryptionUtilTest {
         @Test
         @DisplayName("加密后的密码应能通过验证")
         void shouldVerifyEncryptedPassword() {
-            String raw = "A@123456";
+            String raw = "test1234";
             String encrypted = EncryptionUtil.getEncryptPassword(raw);
 
             assertNotNull(encrypted);
@@ -50,14 +50,14 @@ class EncryptionUtilTest {
         @Test
         @DisplayName("错误密码不应通过验证")
         void shouldRejectWrongPassword() {
-            String encrypted = EncryptionUtil.getEncryptPassword("A@123456");
+            String encrypted = EncryptionUtil.getEncryptPassword("test1234");
             assertFalse(EncryptionUtil.verifyPassword("wrong", encrypted));
         }
 
         @Test
         @DisplayName("新生成的哈希必须使用 >=12 的 BCrypt 强度因子（OWASP 当前建议下限）")
         void shouldUseStrongBcryptCost() {
-            String encrypted = EncryptionUtil.getEncryptPassword("A@123456");
+            String encrypted = EncryptionUtil.getEncryptPassword("test1234");
             // BCrypt 哈希形如 $2a$12$<22位salt><31位hash>，第 4~5 个字符即 log rounds
             assertTrue(encrypted.matches("^\\$2[abxy]\\$(\\d{2})\\$.+$"),
                     "不是标准的 BCrypt 哈希格式：" + encrypted);
@@ -70,8 +70,8 @@ class EncryptionUtilTest {
         @DisplayName("历史低强度因子（cost=10）的存量哈希仍能正常校验，升级成本不应强制改密")
         void shouldStillVerifyLegacyCostTenHash() {
             // 固定 salt 造一个 cost=10 的哈希，模拟存量库里的老口令
-            String legacy = BCrypt.hashpw(DigestUtil.sha256Hex("A@123456"), BCrypt.gensalt(10));
-            assertTrue(EncryptionUtil.verifyPassword("A@123456", legacy));
+            String legacy = BCrypt.hashpw(DigestUtil.sha256Hex("test1234"), BCrypt.gensalt(10));
+            assertTrue(EncryptionUtil.verifyPassword("test1234", legacy));
             assertFalse(EncryptionUtil.verifyPassword("wrong", legacy));
         }
     }
