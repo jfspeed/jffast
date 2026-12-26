@@ -212,7 +212,7 @@ jffast/
 
 ## 🚀 快速开始
 
-> 第一次上手直接看 **[docs/quickstart.md](docs/quickstart.md)**：本地脚本 / Docker 两条路径、默认账号、常见问题一页讲清。下面是速查版。
+> 第一次上手直接看 **[docs/quickstart.md](docs/quickstart.md)**：本地脚本 / 接入已有中间件 / Docker 三条路径、默认账号、常见问题一页讲清。下面是速查版。
 
 ### 环境要求
 
@@ -242,6 +242,8 @@ cd jffast-boot && mvn spring-boot:run -Dspring-boot.run.profiles=dev
 ```
 
 前端另 clone `jffast-ui` 到同级目录后 `npm ci && npm run dev`（见 [jffast-ui](https://github.com/jfspeed/jffast-ui)）。
+
+> **已有共用的 MySQL / Redis（不跑 Docker）**：跳过 `docker compose up -d`，先在当前终端导出 `MYSQL_HOST / MYSQL_PORT / MYSQL_DB / MYSQL_USER / MYSQL_PASSWORD` 与 `REDIS_HOST / REDIS_PORT / REDIS_DATABASE / REDIS_PASSWORD`（`MYSQL_DB` 选本项目独立库名，`REDIS_DATABASE` 选未被其他应用占用的序号），再执行同样的 `java deploy/InitDb.java` 和后端启动命令即可。完整步骤与 PowerShell 写法见 [docs/quickstart.md](docs/quickstart.md)「已有共用的 MySQL / Redis」。
 
 > **Windows 用户**：上面这套本地启动命令在 PowerShell / CMD 下可直接照抄（无需改动）；`bash deploy/init.sh` 等 `.sh` 脚本需要 Git Bash 或 WSL。PowerShell 里没有 `export`，环境变量写法见「方式 B → 3）启动」的 PowerShell 示例。
 
