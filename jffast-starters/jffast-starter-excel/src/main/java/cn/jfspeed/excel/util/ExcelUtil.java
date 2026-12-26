@@ -15,7 +15,6 @@
  */
 package cn.jfspeed.excel.util;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.URLEncoder;
@@ -65,9 +64,10 @@ public class ExcelUtil {
             response.setCharacterEncoding("utf-8");
             response.setHeader("Content-disposition", "attachment;filename=" + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("\\+", "%20"));
             export(response.getOutputStream(), data, clazz, extraHandlers);
-        } catch (IOException e) {
-            log.error("导出Excel失败", e);
-            throw new RuntimeException("导出Excel失败", e);
+            log.info("导出Excel成功: fileName={}, rows={}", fileName, data != null ? data.size() : 0);
+        } catch (Exception e) {
+            log.error("导出Excel失败: fileName={}, error={}", fileName, e.getMessage(), e);
+            throw new RuntimeException("导出Excel失败: " + e.getMessage(), e);
         }
     }
 

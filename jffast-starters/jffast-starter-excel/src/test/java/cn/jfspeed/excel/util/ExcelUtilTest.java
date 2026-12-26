@@ -16,6 +16,9 @@
 package cn.jfspeed.excel.util;
 
 import cn.idev.excel.annotation.ExcelProperty;
+import jakarta.servlet.ServletOutputStream;
+import jakarta.servlet.WriteListener;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.Data;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,7 +28,13 @@ import java.io.ByteArrayOutputStream;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.contains;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Excel 导入导出单元测试（内存流往返，不依赖 Servlet 环境）。
@@ -57,6 +66,52 @@ class ExcelUtilTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         ExcelUtil.export(out, List.of(), DemoRow.class);
         assertTrue(out.size() > 0, "空集合也会写出表头");
+    }
+
+    @Test
+    @DisplayName("导出到响应流：设置 xlsx 下载头并写出非空内容")
+    void shouldExportToHttpServletResponse() throws Exception {
+        DemoRow row = new DemoRow();
+        row.setName("jffast");
+        row.setCount(3);
+
+        ByteArrayOutputStream body = new ByteArrayOutputStream();
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        when(response.getOutputStream()).thenReturn(new ServletOutputStream() {
+            @Override
+            public void write(int b) {
+                body.write(b);
+            }
+
+            @Override
+            public boolean isReady() {
+                return true;
+            }
+
+            @Override
+            public void setWriteListener(WriteListener listener) {
+            }
+        });
+
+        ExcelUtil.export(response, "测试导出.xlsx", List.of(row), DemoRow.class);
+
+        assertTrue(body.size() > 0, "响应体不应为空");
+        verify(response).setContentType(
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        verify(response).setHeader(eq("Content-disposition"), contains("filename="));
+    }
+
+    @Test
+    @DisplayName("导出失败：运行时异常也包装为 RuntimeException，消息带文件名与原始异常信息")
+    void shouldWrapFailureWithFileName() throws Exception {
+        HttpServletResponse response = mock(HttpServletResponse.class);
+        when(response.getOutputStream()).thenThrow(new IllegalStateException("stream broken"));
+
+        RuntimeException error = assertThrows(RuntimeException.class,
+                () -> ExcelUtil.export(response, "失败导出.xlsx", List.of(), DemoRow.class));
+        assertTrue(error.getMessage().contains("导出Excel失败"), "消息应标明导出失败");
+        assertTrue(error.getMessage().contains("stream broken"), "消息应带原始异常信息");
+        assertTrue(error.getCause() instanceof IllegalStateException, "应保留原始异常为 cause");
     }
 
     /** 测试用行模型 */
