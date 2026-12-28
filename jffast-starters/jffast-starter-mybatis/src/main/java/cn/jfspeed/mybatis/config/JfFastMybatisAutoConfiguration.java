@@ -24,6 +24,8 @@ import com.baomidou.mybatisplus.extension.plugins.inner.PaginationInnerIntercept
 import cn.jfspeed.mybatis.handler.AutoFillHandler;
 import cn.jfspeed.mybatis.interceptor.BaseFieldInterceptor;
 import cn.jfspeed.mybatis.interceptor.DataScopeInnerInterceptor;
+import cn.jfspeed.mybatis.tenant.TenantColumnWriteGuard;
+import com.baomidou.mybatisplus.extension.plugins.inner.TenantLineInnerInterceptor;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
@@ -44,8 +46,13 @@ public class JfFastMybatisAutoConfiguration {
     public MybatisPlusInterceptor mybatisPlusInterceptor(
             BaseFieldInterceptor baseFieldInterceptor,
             ObjectProvider<DataScopeInnerInterceptor> dataScopeInnerInterceptorProvider,
+            ObjectProvider<TenantColumnWriteGuard> tenantColumnWriteGuardProvider,
+            ObjectProvider<TenantLineInnerInterceptor> tenantLineInnerInterceptorProvider,
             @Value("${jffast.mybatis.page-max-limit:500}") long pageMaxLimit) {
         MybatisPlusInterceptor interceptor = new MybatisPlusInterceptor();
+        // 租户写入闸门与租户行级拦截器排在最前；未启用多租户时 Provider 为空，行为不变
+        tenantColumnWriteGuardProvider.ifAvailable(interceptor::addInnerInterceptor);
+        tenantLineInnerInterceptorProvider.ifAvailable(interceptor::addInnerInterceptor);
         interceptor.addInnerInterceptor(baseFieldInterceptor);
         dataScopeInnerInterceptorProvider.ifAvailable(interceptor::addInnerInterceptor);
         interceptor.addInnerInterceptor(new OptimisticLockerInnerInterceptor());

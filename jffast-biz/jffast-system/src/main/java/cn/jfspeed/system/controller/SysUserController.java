@@ -734,6 +734,7 @@ public class SysUserController extends BaseController<SysUserService,SysUser> {
     private SysUser toUser(SysUserSaveRequest req) {
         SysUser user = new SysUser();
         user.setId(req.getId());
+        user.setTenantId(req.getTenantId());
         user.setUserName(req.getUserName());
         user.setRealName(req.getRealName());
         user.setNickName(req.getNickName());

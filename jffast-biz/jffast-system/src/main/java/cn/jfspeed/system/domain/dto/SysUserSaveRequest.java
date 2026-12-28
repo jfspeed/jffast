@@ -35,6 +35,9 @@ public class SysUserSaveRequest {
     @Schema(description = "用户 ID（修改时必填）")
     private Long id;
 
+    @Schema(description = "归属租户 ID（平台超级管理员可指定；租户上下文存在时由服务端强制覆盖）")
+    private Long tenantId;
+
     @NotBlank(message = "用户名不能为空")
     @Size(max = 20, message = "用户名长度不能超过 20 个字符")
     @Schema(description = "用户名")

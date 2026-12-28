@@ -35,13 +35,13 @@
 | 可插拔 Starter      |       ✅      |         ❌         |        ✅       |       ✅      |        ❌        |
 | 前端 CRUD 工厂       | ✅ createCrud |         ❌         |        ❌       |       ❌      |      ✅ 低代码      |
 | 轻量级认证            |  ✅ Sa-Token  | ❌ Spring Security |   ✅ Sa-Token   |   ❌ OAuth2   |     ❌ Shiro     |
-| 多租户字段隔离⁵          | ⚙️ 部分内建⁵ |         ❌³        |        ✅       |       ✅      |        ✅        |
+| 多租户字段隔离⁵          | ⚙️ 基础内建⁵ |         ❌³        |        ✅       |       ✅      |        ✅        |
 | 数据权限             |     ✅ 5级     |        ✅ 5级       |      ✅ 5级      |       ✅      |        ✅        |
 | 开源协议             | ✅ Apache 2.0 |       ✅ MIT       |  ✅ Apache 2.0  | ✅ Apache 2.0 |    ⚠️ 含商业限制⁴    |
 | 代码生成             |    ✅ 开源版内置   |      ✅ 开源版内置      |     ✅ 开源版内置    |    ✅ 开源版内置   |      ✅ 低代码      |
 | 前端框架             | TDesign Vue3 |    Element Plus   |  Element Plus  | Element Plus | Ant Design Vue3 |
 
-¹ RuoYi-Vue master 分支已升级 Spring Boot 4.x，同时维护 2.x/3.x 分支；² JeecgBoot 主分支仍为 Spring Boot 2.x，3.x 为独立分支；³ RuoYi 原版无多租户，Plus 版才有；⁴ JeecgBoot 开源版可商用，但存在商业版分支及授权限制；⁵ 本开源版已内建部分多租户基础能力：`sys_tenant` 表结构与 `jffast.mybatis.tenant.*` 配置位、`TenantScopeBridge` 租户上下文桥接基础设施，以及通知模板（`sys_notification_template`）与异步任务 / 执行日志（`sys_task`）按 `tenant_id` 落库隔离；完整的运行时字段隔离拦截器（`TenantLineInnerInterceptor`）与多租户策略需自行实现。
+¹ RuoYi-Vue master 分支已升级 Spring Boot 4.x，同时维护 2.x/3.x 分支；² JeecgBoot 主分支仍为 Spring Boot 2.x，3.x 为独立分支；³ RuoYi 原版无多租户，Plus 版才有；⁴ JeecgBoot 开源版可商用，但存在商业版分支及授权限制；⁵ 本开源版已内建可用的多租户基础基线：`sys_tenant` 表与默认租户种子、`tenant_id` 字段、`jffast.mybatis.tenant.*` 配置（默认开启）、MyBatis-Plus 租户行拦截器与自动填充/更新写入保护、`TenantScopeBridge` 上下文契约、`X-Tenant-Id` 超管切换过滤器、超级管理员租户管理页面与基础生命周期校验（存在/启用/未到期），以及配置/字典缓存键、文件签名、通知模板查询、异步任务和 Quartz 的租户处理与单测；共享库存量行隔离，不含按租户独立库/Schema、账号配额计费或全链路异步自动传播，后台线程需通过 `TenantScopeBridge` 显式挂载上下文。
 
 ---
 
@@ -485,13 +485,16 @@ java -jar jffast-boot/target/jffast-boot.jar
 jffast:
   mybatis:
     tenant:
-      enabled: false              # 租户字段配置位（默认关闭；运行时拦截需自行实现）
+      enabled: true               # 启用内置多租户行隔离（默认开启；可按需关闭退回单租户）
       column: tenant_id           # 租户字段名
       ignore-tables:              # 忽略租户字段的表（完整清单见 application.yml）
         - sys_menu
         - sys_safe
         - sys_role_menu
         - sys_tenant
+        - sys_oauth2_client_config
+        - sys_notification_template_group
+      ignore-urls: []             # 跳过租户上下文解析的请求路径（Ant 风格）
     data-scope:
       enabled: true              # 启用数据权限（默认装配）
   web:
@@ -536,6 +539,13 @@ spring:
     auto-startup: true
     overwrite-existing-jobs: true
 ```
+
+**多租户使用约定**：
+
+- 初始化 SQL 会创建默认租户（`tenant_code = default`），超级管理员可在「系统管理 → 租户管理」维护租户；默认租户不可改删。
+- 普通用户只能看到自己归属租户的数据；平台超级管理员可通过请求头 `X-Tenant-Id` 切换视角，未带请求头时按全量平台视角运行。
+- 定时任务、消息消费者、`@Async` 等脱离请求线程的入口不会自动继承租户上下文，需在提交侧捕获租户、执行侧用 `TenantScopeBridge` 挂载并在 `finally` 清理。
+- 租户禁用或到期后，登录与创建用户会被拒绝；删除租户前需自行清理该租户的业务数据（当前仅物理删除 `sys_tenant` 记录，不做业务表级联清理）。
 
 ### 社交账号绑定（可选）
 

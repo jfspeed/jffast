@@ -44,6 +44,7 @@ import cn.jfspeed.common.core.util.page.PageRes;
 import cn.jfspeed.common.data.base.BaseService;
 import cn.jfspeed.common.data.util.page.PageUtil;
 import cn.jfspeed.common.security.util.EncryptionUtil;
+import cn.jfspeed.mybatis.tenant.TenantContext;
 import cn.jfspeed.security.annotation.DataPermission;
 import cn.jfspeed.system.constant.SystemErrorCode;
 import cn.jfspeed.system.domain.dto.SysUserImportExcel;
@@ -80,6 +81,8 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
 
     @Resource
     private SysDeptService sysDeptService;
+    @Resource
+    private SysTenantService sysTenantService;
     @Resource
     private SysRoleService sysRoleService;
     @Resource
@@ -129,18 +132,38 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
      */
     @Transactional(rollbackFor = Exception.class)
     public void saveUser(SysUser user, boolean syncRoles, boolean syncDepts) {
-        // N-20：非空 deptId 必须存在（含 0），sys_user.dept_id 无外键约束兜底
-        if (user.getDeptId() != null && sysDeptService.getById(user.getDeptId()) == null) {
-            throw new BusinessException("部门不存在");
-        }
         boolean create = user.getId() == null;
         boolean superAdmin = BaseConstant.SUPER_ADMIN.equals(user.getUserName());
+        // 已有租户上下文时强制归属当前租户，避免越权请求体改写 tenantId
+        Long contextTenantId = TenantContext.getTenantId();
+        if (contextTenantId != null) {
+            user.setTenantId(contextTenantId);
+        }
+        Long effectiveTenantId = contextTenantId != null ? contextTenantId : user.getTenantId();
+        // N-20：非空 deptId 必须存在（含 0），sys_user.dept_id 无外键约束兜底
+        if (user.getDeptId() != null) {
+            SysDept dept = sysDeptService.getById(user.getDeptId());
+            if (dept == null) {
+                throw new BusinessException("部门不存在");
+            }
+            if (effectiveTenantId != null && !Objects.equals(dept.getTenantId(), effectiveTenantId)) {
+                throw new BusinessException("部门不存在或不属于当前租户");
+            }
+        }
+        // 建用户/调整归属时校验租户可用性（存在、启用、未到期）；平台账号 tenantId=null 跳过；
+        // 多租户启用时非平台超管不允许创建不属于任何租户的孤儿账号。
+        if ((create || effectiveTenantId != null) && sysTenantService != null) {
+            sysTenantService.requireUsable(effectiveTenantId);
+            if (create && effectiveTenantId == null && !superAdmin) {
+                throw new BusinessException("请选择归属租户");
+            }
+        }
 
         String joinedRoleIds = null;
         List<Long> requestedRoleIds = null;
         if (syncRoles && !superAdmin) {
             List<SysRole> roleList = user.getRoleList() == null ? new ArrayList<>() : user.getRoleList();
-            validateRoleIds(roleList);
+            validateRoleIds(roleList, effectiveTenantId);
             requestedRoleIds = normalizeRoleIds(roleList);
             joinedRoleIds = joinRoleIds(roleList);
             user.setRoleId(joinedRoleIds);
@@ -154,6 +177,17 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
                     .filter(Objects::nonNull)
                     .distinct()
                     .collect(Collectors.toList());
+            if (effectiveTenantId != null && !requestedDeptIds.isEmpty()) {
+                List<SysDept> dbDepts = sysDeptService.listByIds(requestedDeptIds);
+                if (dbDepts == null || dbDepts.size() != requestedDeptIds.size()) {
+                    throw new BusinessException("部门不存在或已被删除");
+                }
+                boolean crossTenant = dbDepts.stream()
+                        .anyMatch(dept -> !Objects.equals(dept.getTenantId(), effectiveTenantId));
+                if (crossTenant) {
+                    throw new BusinessException("部门不存在或不属于当前租户");
+                }
+            }
         }
         List<Long> requestedPostIds = user.getPostList() == null ? null : normalizePostIds(user.getPostList());
         // D1：创建路径只给归属部门时补一条绑定；否则 sys_user.dept_id 不产生可见性，
@@ -172,6 +206,9 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
             existing = this.getById(user.getId());
             if (existing == null) {
                 throw new BusinessException(SystemErrorCode.USER_NOT_FOUND);
+            }
+            if (user.getTenantId() != null && !Objects.equals(user.getTenantId(), existing.getTenantId())) {
+                throw new BusinessException("暂不支持修改用户归属租户");
             }
         }
 
@@ -201,6 +238,18 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
             throw new BusinessException(AuthErrorCode.FORBIDDEN.getCode(), "归属部门须包含在部门绑定中");
         }
 
+        // 平台超管无租户上下文时为租户用户写库（用户、角色/部门等关系行）需要绑定目标租户，
+        // 否则关系行 tenant_id 丢失，租户视角下会出现绑定不可见/重复；事务结束或异常后恢复原上下文。
+        Long previousTenantId = TenantContext.getTenantId();
+        Long bindTenantId = null;
+        if (previousTenantId == null && sysTenantService != null) {
+            bindTenantId = create ? user.getTenantId()
+                    : (user.getTenantId() != null ? user.getTenantId() : existing.getTenantId());
+            if (bindTenantId != null) {
+                TenantContext.setTenantId(bindTenantId);
+            }
+        }
+        try {
         if (create) {
             this.save(user);
         } else if (!this.updateById(user)) {
@@ -242,7 +291,7 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
         // 没有安全含义，而「跳过」会把前端提交的岗位静默丢弃，比清空更难排查。
         if (requestedPostIds != null) {
             // 先校验再删插：让「提交了不存在的岗位」在不触碰关系表的分支上失败
-            validatePostIds(requestedPostIds);
+            validatePostIds(requestedPostIds, effectiveTenantId);
             LambdaQueryWrapper<SysUserPost> postLambdaQueryWrapper = new LambdaQueryWrapper<>();
             postLambdaQueryWrapper.eq(SysUserPost::getUserId, user.getId());
             sysUserPostMapper.delete(postLambdaQueryWrapper);
@@ -260,6 +309,13 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
         // 仅更新用户时发布授权变更事件；创建用户不涉及既有授权会话残留。
         if (!create && (rolesChanged || deptsChanged || deptIdChanged)) {
             eventPublisher.publishEvent(new UserAuthorizationChangedEvent(user.getId()));
+        }
+        } finally {
+            if (previousTenantId == null) {
+                TenantContext.clear();
+            } else {
+                TenantContext.setTenantId(previousTenantId);
+            }
         }
     }
 
@@ -411,7 +467,7 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
         return new HashSet<>(current).equals(new HashSet<>(requested));
     }
 
-    private void validateRoleIds(List<SysRole> roleList) {
+    private void validateRoleIds(List<SysRole> roleList, Long effectiveTenantId) {
         List<Long> roleIds = roleList.stream()
                 .filter(role -> role != null && role.getId() != null)
                 .map(SysRole::getId)
@@ -420,8 +476,13 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
         if (roleIds.isEmpty()) {
             return;
         }
-        if (sysRoleService.listByIds(roleIds).size() != roleIds.size()) {
+        List<SysRole> dbRoles = sysRoleService.listByIds(roleIds);
+        if (dbRoles == null || dbRoles.size() != roleIds.size()) {
             throw new BusinessException("角色不存在或已被删除");
+        }
+        if (effectiveTenantId != null && dbRoles.stream()
+                .anyMatch(role -> !Objects.equals(role.getTenantId(), effectiveTenantId))) {
+            throw new BusinessException("角色不存在或不属于当前租户");
         }
     }
 
@@ -440,12 +501,17 @@ public class SysUserService extends BaseService<SysUserMapper, SysUser>{
                 .collect(Collectors.toList());
     }
 
-    private void validatePostIds(List<Long> postIds) {
+    private void validatePostIds(List<Long> postIds, Long effectiveTenantId) {
         if (postIds.isEmpty()) {
             return;
         }
-        if (sysPostService.listByIds(postIds).size() != postIds.size()) {
+        List<SysPost> dbPosts = sysPostService.listByIds(postIds);
+        if (dbPosts == null || dbPosts.size() != postIds.size()) {
             throw new BusinessException("岗位不存在或已被删除");
+        }
+        if (effectiveTenantId != null && dbPosts.stream()
+                .anyMatch(post -> !Objects.equals(post.getTenantId(), effectiveTenantId))) {
+            throw new BusinessException("岗位不存在或不属于当前租户");
         }
     }
 

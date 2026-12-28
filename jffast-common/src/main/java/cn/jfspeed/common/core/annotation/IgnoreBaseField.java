@@ -32,4 +32,9 @@ public @interface IgnoreBaseField {
     boolean createTime() default false;
     boolean updateBy() default false;
     boolean updateTime() default false;
+    /**
+     * 仅跳过租户自动填充，但不从 SQL 中剔除 tenant_id 列。
+     * 用于 tenant_id 由业务服务显式维护、且确实存在该列的表（如 sys_tenant_config）。
+     */
+    boolean skipTenantAutoFill() default false;
 }

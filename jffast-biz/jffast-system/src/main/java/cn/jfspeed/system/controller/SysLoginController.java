@@ -51,6 +51,7 @@ import cn.jfspeed.system.entity.SysUser;
 import cn.jfspeed.system.service.SysLogService;
 import cn.jfspeed.system.service.SysMenuService;
 import cn.jfspeed.system.service.SysSafeService;
+import cn.jfspeed.system.service.SysTenantService;
 import cn.jfspeed.system.service.SysUserService;
 import cn.jfspeed.log.annotation.SLog;
 import cn.jfspeed.security.annotation.RateLimit;
@@ -96,6 +97,8 @@ public class SysLoginController {
     private FileUrlSignService fileUrlSignService;
     @Resource
     private SysUserService sysUserService;
+    @Resource
+    private SysTenantService sysTenantService;
     @Resource
     private SysLogService sysLogService;
     @Resource
@@ -151,6 +154,10 @@ public class SysLoginController {
     private static final long SLIDER_PASSED_TTL_SECONDS = 60L;
 
     private Map<String,Object> userLogin(SysUser user,SysLog sysLog,SysSafe safe,String info){
+        // 租户生命周期校验：归属租户必须存在、启用且未到期；平台账号（tenantId=null）直接放行
+        if (sysTenantService != null) {
+            sysTenantService.requireUsable(user.getTenantId());
+        }
         sysUserService.setDataScope(user);
         String token = LoginUtil.login(user);
 

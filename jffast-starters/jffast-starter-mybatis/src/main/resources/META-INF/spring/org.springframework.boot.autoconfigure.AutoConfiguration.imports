@@ -1,3 +1,4 @@
 cn.jfspeed.mybatis.config.JfFastMapperScanConfiguration
 cn.jfspeed.mybatis.config.JfFastMybatisAutoConfiguration
+cn.jfspeed.mybatis.config.JfFastTenantAutoConfiguration
 cn.jfspeed.mybatis.datasource.JfFastDynamicDataSourceAutoConfiguration

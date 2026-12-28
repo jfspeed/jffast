@@ -44,6 +44,15 @@ INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `sort`, `url`, `path`, `type`
 (2310, 1008, '生成器查询', 1, '', NULL, 'F', 1, 'system:codegen:view', 0, '#', '代码生成页面访问（查询 / 预览类接口）'),
 (2311, 1008, '执行生成', 2, '', NULL, 'F', 1, 'system:codegen:generate', 0, '#', '执行代码生成（生成类接口）');
 
+-- 租户管理菜单（开源版多租户基线，仅超级管理员可访问）
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `sort`, `url`, `path`, `type`, `state`, `perms`, `visible`, `icon`, `remark`) VALUES
+(1018, 1000, '租户管理', 18, '/system/tenant/index', 'systemTenantManage', 'C', 1, 'system:tenant:view', 0, 'usergroup', '租户管理菜单');
+INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `sort`, `url`, `path`, `type`, `state`, `perms`, `visible`, `icon`, `remark`) VALUES
+(2701, 1018, '租户查询', 1, '', NULL, 'F', 1, 'system:tenant:view', 0, '#', ''),
+(2702, 1018, '租户新增', 2, '', NULL, 'F', 1, 'system:tenant:add', 0, '#', ''),
+(2703, 1018, '租户修改', 3, '', NULL, 'F', 1, 'system:tenant:update', 0, '#', ''),
+(2704, 1018, '租户删除', 4, '', NULL, 'F', 1, 'system:tenant:delete', 0, '#', '');
+
 -- 定时任务菜单
 INSERT INTO `sys_menu` (`id`, `parent_id`, `name`, `sort`, `url`, `path`, `type`, `state`, `perms`, `visible`, `icon`, `remark`) VALUES
 (1010, 1000, '定时任务', 10, '/system/job/index', 'systemJob', 'C', 1, 'system:job:view', 0, 'time', '定时任务管理');
@@ -329,6 +338,11 @@ INSERT IGNORE INTO `sys_notification_template` (`id`, `tenant_id`, `group_id`, `
 (1, 0, 1, '系统公告', 'system_announce', '${title}', '${content}', 'system', 'info', 1, 1, NOW()),
 (2, 0, 1, '密码到期提醒', 'password_expire', '密码到期提醒', '您的密码将于 ${expireDate} 到期，请及时修改。', 'system', 'warning', 1, 1, NOW()),
 (3, 0, 3, '请假审批', 'leave_approval', '${userName} 的请假申请', '${userName} 申请 ${leaveType} ${duration} 天，请审批。', 'biz', 'info', 1, 1, NOW());
+
+-- 默认租户（开源版多租户基线：平台超级管理员 tenant_id 为 NULL，租户内用户归属此租户）
+INSERT IGNORE INTO `sys_tenant`
+    (`id`, `tenant_name`, `tenant_code`, `status`, `remark`, `create_by`, `create_time`)
+VALUES (1, '默认租户', 'default', 1, '开源版内置默认租户，禁止删除', 1, NOW());
 
 -- 存量迁移（幂等）：把平台默认模板（tenant_id=0）克隆到每个启用租户。
 -- 不克隆则移除忽略清单后，原有全局模板对任何租户都不可见（等于老数据丢失）。
